@@ -1,0 +1,1688 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ফার্মেসি ম্যানেজমেন্ট সিস্টেম</title>
+<link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.2/firebase-firestore-compat.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jsbarcode/3.11.5/JsBarcode.all.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{
+  --green:#1a6b3c;--green-d:#0f4a28;--green-l:#2e9157;--green-xl:#e8f5ee;
+  --gold:#f4a11a;--red:#e74c3c;--blue:#2980b9;--purple:#8e44ad;
+  --ok:#27ae60;--warn:#f39c12;--cyan:#16a085;
+  --bg:#f0f4f1;--white:#fff;--border:#d4e4da;
+  --text:#1a2e1f;--text2:#4a6657;--text3:#8aaa96;
+  --shadow:0 2px 12px rgba(26,107,60,.10);
+}
+body{font-family:'Hind Siliguri',sans-serif;background:var(--bg);color:var(--text);font-size:14px}
+#sidebar{position:fixed;left:0;top:0;bottom:0;width:235px;background:linear-gradient(170deg,#0a3018,var(--green-d),#1a6b3c);z-index:100;display:flex;flex-direction:column;box-shadow:4px 0 24px rgba(0,0,0,.22)}
+.sb-logo{padding:18px 16px 12px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-logo .icon{width:42px;height:42px;background:linear-gradient(135deg,var(--gold),#e08a00);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:20px;color:#fff;margin-bottom:8px;box-shadow:0 4px 12px rgba(244,161,26,.4)}
+.sb-logo h1{color:#fff;font-size:15px;font-weight:700;line-height:1.3}
+.sb-logo p{color:rgba(255,255,255,.45);font-size:10px;margin-top:2px}
+nav{flex:1;overflow-y:auto;padding:6px 0 10px}
+nav::-webkit-scrollbar{width:3px}
+nav::-webkit-scrollbar-thumb{background:rgba(255,255,255,.15);border-radius:2px}
+.nav-sec{padding:10px 14px 3px;color:rgba(255,255,255,.35);font-size:10px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase}
+.nav-btn{display:flex;align-items:center;gap:9px;padding:9px 14px;color:rgba(255,255,255,.75);cursor:pointer;border-radius:9px;margin:1px 8px;transition:all .2s;font-size:13px;font-weight:500}
+.nav-btn:hover{background:rgba(255,255,255,.1);color:#fff;transform:translateX(2px)}
+.nav-btn.active{background:linear-gradient(90deg,var(--gold),#e08a00);color:#fff;font-weight:700;box-shadow:0 4px 14px rgba(244,161,26,.4)}
+.nav-btn i{width:17px;text-align:center;font-size:13px}
+.sb-footer{padding:10px 12px;border-top:1px solid rgba(255,255,255,.08)}
+.sb-input{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:8px;padding:7px 10px;color:#fff;width:100%;font-family:inherit;font-size:12px}
+.sb-input::placeholder{color:rgba(255,255,255,.3)}
+#main{margin-left:235px;min-height:100vh;display:flex;flex-direction:column}
+.topbar{background:var(--white);padding:10px 22px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);position:sticky;top:0;z-index:50;box-shadow:0 2px 10px rgba(0,0,0,.07)}
+.topbar h2{font-size:16px;font-weight:700;color:var(--green-d);display:flex;align-items:center;gap:8px}
+.topbar-r{display:flex;align-items:center;gap:8px}
+.date-badge{color:var(--text2);font-size:11px;background:var(--bg);padding:5px 10px;border-radius:20px}
+.conn-badge{padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.conn-ok{background:#d4edda;color:#155724}.conn-err{background:#f8d7da;color:#721c24}.conn-wait{background:#fff3cd;color:#856404}
+.content{padding:18px;flex:1}
+.page{display:none}.page.active{display:block}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:13px;margin-bottom:18px}
+.sc{background:var(--white);border-radius:12px;padding:15px;box-shadow:var(--shadow);border-left:4px solid var(--green);position:relative;overflow:hidden;transition:all .2s;cursor:default}
+.sc:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(26,107,60,.15)}
+.sc.gold{border-left-color:var(--gold)}.sc.red{border-left-color:var(--red)}.sc.blue{border-left-color:var(--blue)}.sc.ok{border-left-color:var(--ok)}.sc.warn{border-left-color:var(--warn)}.sc.purple{border-left-color:var(--purple)}.sc.cyan{border-left-color:var(--cyan)}
+.sc-label{font-size:11px;color:var(--text2);font-weight:600;margin-bottom:4px}
+.sc-val{font-size:20px;font-weight:700;color:var(--text)}.sc-val small{font-size:11px}
+.sc-icon{position:absolute;right:13px;top:50%;transform:translateY(-50%);font-size:28px;opacity:.1}
+.card{background:var(--white);border-radius:12px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:16px}
+.card-head{padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;background:linear-gradient(135deg,#fff,var(--green-xl))}
+.card-title{font-size:14px;font-weight:700;color:var(--green-d)}
+.card-body{padding:16px}
+.tbl-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{background:var(--bg);padding:9px 10px;text-align:left;font-size:11px;font-weight:700;color:var(--text2);border-bottom:2px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px;vertical-align:middle}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:#f5faf7}
+.btn{display:inline-flex;align-items:center;gap:5px;padding:7px 13px;border-radius:8px;border:none;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;transition:all .2s;white-space:nowrap}
+.btn-primary{background:var(--green);color:#fff}.btn-primary:hover{background:var(--green-d);transform:translateY(-1px)}
+.btn-gold{background:var(--gold);color:#fff}.btn-gold:hover{background:#d4880a}
+.btn-red{background:var(--red);color:#fff}.btn-red:hover{background:#c0392b}
+.btn-ok{background:var(--ok);color:#fff}.btn-ok:hover{background:#229954}
+.btn-blue{background:var(--blue);color:#fff}.btn-blue:hover{background:#1f6391}
+.btn-purple{background:var(--purple);color:#fff}.btn-purple:hover{background:#7d3c98}
+.btn-cyan{background:var(--cyan);color:#fff}.btn-cyan:hover{background:#1a7a5e}
+.btn-warn{background:var(--warn);color:#fff}
+.btn-out{background:transparent;border:1.5px solid var(--border);color:var(--text2)}.btn-out:hover{border-color:var(--green);color:var(--green)}
+.btn-sm{padding:4px 9px;font-size:11px}.btn-ico{padding:5px 8px}
+.fg{display:flex;flex-direction:column;gap:4px}
+.fg label{font-size:11px;font-weight:700;color:var(--text2)}
+.fc{padding:8px 11px;border:1.5px solid var(--border);border-radius:8px;font-family:inherit;font-size:13px;color:var(--text);background:var(--white);transition:border-color .2s;width:100%}
+.fc:focus{outline:none;border-color:var(--green);box-shadow:0 0 0 3px rgba(26,107,60,.1)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid4{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:12px}
+.grid5{display:grid;grid-template-columns:1fr 1fr 1fr 1fr 1fr;gap:12px}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:200;align-items:center;justify-content:center;padding:20px}
+.overlay.active{display:flex}
+.modal{background:var(--white);border-radius:14px;width:100%;max-width:660px;max-height:90vh;overflow-y:auto;box-shadow:0 12px 40px rgba(0,0,0,.22);animation:mIn .25s ease}
+@keyframes mIn{from{opacity:0;transform:translateY(-20px)}to{opacity:1;transform:none}}
+.modal-head{padding:15px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,var(--green-d),var(--green))}
+.modal-title{font-size:15px;font-weight:700;color:#fff}
+.modal-close{background:rgba(255,255,255,.2);border:none;font-size:15px;cursor:pointer;color:#fff;padding:4px 8px;border-radius:6px}
+.modal-close:hover{background:rgba(255,255,255,.35)}
+.modal-body{padding:18px}
+.modal-foot{padding:12px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px;background:var(--bg)}
+.badge{display:inline-flex;align-items:center;padding:2px 7px;border-radius:20px;font-size:11px;font-weight:600}
+.b-ok{background:#d4edda;color:#155724}.b-red{background:#f8d7da;color:#721c24}.b-warn{background:#fff3cd;color:#856404}.b-blue{background:#d1ecf1;color:#0c5460}.b-purple{background:#e8d5f0;color:#6c3483}.b-cyan{background:#d1f2eb;color:#0e6655}
+.search-wrap{position:relative;display:inline-flex;align-items:center}
+.search-wrap input{padding:7px 11px 7px 33px;border:1.5px solid var(--border);border-radius:20px;font-family:inherit;font-size:12px;width:200px;transition:all .2s;background:var(--bg)}
+.search-wrap input:focus{outline:none;border-color:var(--green);width:240px;background:var(--white)}
+.search-wrap i{position:absolute;left:11px;color:var(--text3);font-size:12px}
+#toasts{position:fixed;bottom:18px;right:18px;z-index:9999;display:flex;flex-direction:column;gap:6px}
+.toast{background:var(--green-d);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 4px 20px rgba(0,0,0,.25);animation:tIn .3s ease;display:flex;align-items:center;gap:7px;max-width:320px}
+.toast.ok{background:var(--ok)}.toast.err{background:var(--red)}.toast.warn{background:var(--warn);color:#333}
+@keyframes tIn{from{opacity:0;transform:translateX(28px)}to{opacity:1;transform:none}}
+.alert{padding:10px 14px;border-radius:8px;margin-bottom:14px;font-size:13px;display:flex;align-items:center;gap:7px}
+.alert-warn{background:#fff3cd;border:1px solid #ffc107;color:#856404}
+.alert-ok{background:#d4edda;border:1px solid #c3e6cb;color:#155724}
+.alert-red{background:#f8d7da;border:1px solid #f5c6cb;color:#721c24}
+.alert-blue{background:#d1ecf1;border:1px solid #bee5eb;color:#0c5460}
+.pos-grid{display:grid;grid-template-columns:1fr 340px;gap:16px}
+.cart-totals{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px;background:var(--bg);border-top:2px solid var(--border)}
+.tot-box{background:var(--white);border-radius:8px;padding:10px;text-align:center;border:1.5px solid var(--border)}
+.tot-box .tl{font-size:10px;color:var(--text2);margin-bottom:3px}
+.tot-box .tv{font-size:17px;font-weight:700}
+.tot-box.hl{background:linear-gradient(135deg,var(--green),var(--green-l));border-color:var(--green)}
+.tot-box.hl .tl{color:rgba(255,255,255,.8)}.tot-box.hl .tv{color:#fff}
+.suggest{position:absolute;top:100%;left:0;right:0;background:var(--white);border:1.5px solid var(--green);border-top:none;border-radius:0 0 10px 10px;z-index:100;max-height:220px;overflow-y:auto;box-shadow:0 8px 24px rgba(0,0,0,.14)}
+.sug-item{padding:9px 13px;cursor:pointer;font-size:13px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+.sug-item:hover{background:var(--green-xl)}
+.sug-item .sn{font-weight:700;color:var(--green-d)}
+.sug-item .si{font-size:11px;color:var(--text2);margin-top:2px}
+.sug-item .sr{font-size:12px;font-weight:700;color:var(--green)}
+.tabs{display:flex;gap:3px;background:var(--bg);padding:4px;border-radius:10px;margin-bottom:16px;flex-wrap:wrap}
+.tab{padding:7px 13px;border-radius:7px;border:none;background:transparent;cursor:pointer;font-family:inherit;font-size:12px;font-weight:600;color:var(--text2);transition:all .2s}
+.tab.active{background:var(--white);color:var(--green);box-shadow:0 2px 8px rgba(0,0,0,.08)}
+.blink{animation:bl 1.5s infinite}
+@keyframes bl{0%,100%{opacity:1}50%{opacity:.4}}
+.chart-wrap{display:flex;flex-direction:column;gap:7px;padding:14px}
+.c-row{display:flex;align-items:center;gap:9px}
+.c-lbl{width:90px;font-size:11px;color:var(--text2);text-align:right}
+.c-bg{flex:1;background:var(--bg);border-radius:20px;height:20px;overflow:hidden}
+.c-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--green),var(--green-l));transition:width .8s;display:flex;align-items:center;justify-content:flex-end;padding-right:7px}
+.c-fill span{font-size:10px;color:#fff;font-weight:700}
+.return-item{background:var(--bg);border-radius:10px;padding:12px;margin-bottom:10px;border:1.5px solid var(--border)}
+.return-item.selected{border-color:var(--gold);background:#fffbf0}
+.empty{text-align:center;padding:36px;color:var(--text3)}
+.empty i{font-size:40px;margin-bottom:10px;display:block}
+hr{border:none;border-top:1px solid var(--border);margin:12px 0}
+.text-red{color:var(--red)}.text-ok{color:var(--ok)}.text-warn{color:var(--warn)}.text-blue{color:var(--blue)}.text-purple{color:var(--purple)}
+.bold{font-weight:700}.mt12{margin-top:12px}.w-full{width:100%}
+.quick-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:18px}
+.qa-btn{background:var(--white);border-radius:12px;padding:14px;text-align:center;cursor:pointer;border:2px solid var(--border);transition:all .2s;box-shadow:var(--shadow)}
+.qa-btn:hover{transform:translateY(-3px);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.qa-btn i{font-size:24px;margin-bottom:8px;display:block}
+.qa-btn span{font-size:12px;font-weight:600;color:var(--text2);display:block}
+.qa-btn.green{border-color:var(--green)}.qa-btn.green i{color:var(--green)}
+.qa-btn.gold{border-color:var(--gold)}.qa-btn.gold i{color:var(--gold)}
+.qa-btn.red{border-color:var(--red)}.qa-btn.red i{color:var(--red)}
+.qa-btn.blue{border-color:var(--blue)}.qa-btn.blue i{color:var(--blue)}
+.qa-btn.purple{border-color:var(--purple)}.qa-btn.purple i{color:var(--purple)}
+.qa-btn.cyan{border-color:var(--cyan)}.qa-btn.cyan i{color:var(--cyan)}
+/* Date input styled */
+.date-parts{display:flex;gap:6px;align-items:center}
+.date-parts input[type=number]{width:70px;text-align:center}
+/* Barcode */
+.barcode-card{background:var(--white);border:1.5px solid var(--border);border-radius:10px;padding:12px;text-align:center;cursor:pointer;transition:all .2s}
+.barcode-card:hover{border-color:var(--green);box-shadow:var(--shadow)}
+.barcode-card svg{max-width:100%;height:60px}
+.barcode-card .bc-name{font-size:12px;font-weight:700;margin-top:4px;color:var(--green-d)}
+.barcode-card .bc-price{font-size:11px;color:var(--text2)}
+.barcode-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px;padding:16px}
+/* POS receipt thermal */
+#thermal-print{display:none}
+@media print{
+  #sidebar,.topbar,.content,#toasts,.no-print,.overlay{display:none!important}
+  #main{margin:0!important}
+  #invoice-print{display:block!important;padding:15px;font-family:'Hind Siliguri',sans-serif;font-size:12px;color:#000!important;background:#fff!important}
+  #invoice-print *{color:#000!important;background:#fff!important}
+  #thermal-print{display:block!important}
+  @page{margin:8mm;size:A4}
+  @page thermal{size:80mm auto;margin:4mm}
+}
+#invoice-print{display:none;position:fixed;inset:0;background:white;z-index:99999;overflow:auto}
+/* DISCOUNT REPORT */
+.disc-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:16px}
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div class="sb-logo">
+    <div class="icon"><i class="fas fa-pills"></i></div>
+    <h1 id="pharmNameDisplay">মেডিকেয়ার ফার্মেসি</h1>
+    <p>সম্পূর্ণ ম্যানেজমেন্ট সিস্টেম</p>
+  </div>
+  <nav>
+    <div class="nav-sec">প্রধান মেনু</div>
+    <div class="nav-btn active" onclick="page('dashboard')"><i class="fas fa-home"></i> ড্যাশবোর্ড</div>
+    <div class="nav-btn" onclick="page('sale')"><i class="fas fa-cash-register"></i> বিক্রি (POS)</div>
+    <div class="nav-btn" onclick="page('return')"><i class="fas fa-undo-alt"></i> রিটার্ন</div>
+    <div class="nav-btn" onclick="page('purchase')"><i class="fas fa-truck"></i> ক্রয়</div>
+    <div class="nav-btn" onclick="page('medicines')"><i class="fas fa-capsules"></i> ওষুধ স্টক</div>
+    <div class="nav-btn" onclick="page('inventory')"><i class="fas fa-warehouse"></i> ইনভেন্টরি</div>
+    <div class="nav-btn" onclick="page('barcodes')"><i class="fas fa-barcode"></i> বারকোড ম্যানেজার</div>
+    <div class="nav-btn" onclick="page('suppliers')"><i class="fas fa-industry"></i> সরবরাহকারী</div>
+    <div class="nav-btn" onclick="page('customers')"><i class="fas fa-users"></i> গ্রাহক</div>
+    <div class="nav-sec">রিপোর্ট</div>
+    <div class="nav-btn" onclick="page('rsale')"><i class="fas fa-chart-line"></i> বিক্রয় রিপোর্ট</div>
+    <div class="nav-btn" onclick="page('rpurchase')"><i class="fas fa-chart-bar"></i> ক্রয় রিপোর্ট</div>
+    <div class="nav-btn" onclick="page('rreturn')"><i class="fas fa-exchange-alt"></i> রিটার্ন রিপোর্ট</div>
+    <div class="nav-btn" onclick="page('rprofit')"><i class="fas fa-coins"></i> লাভ/ক্ষতি</div>
+    <div class="nav-btn" onclick="page('rstock')"><i class="fas fa-boxes"></i> স্টক রিপোর্ট</div>
+    <div class="nav-btn" onclick="page('rdiscount')"><i class="fas fa-percent"></i> ডিসকাউন্ট রিপোর্ট</div>
+    <div class="nav-btn" onclick="page('expenses')"><i class="fas fa-receipt"></i> খরচ</div>
+    <div class="nav-btn" onclick="page('due')"><i class="fas fa-user-clock"></i> বাকি হিসাব</div>
+    <div class="nav-sec">সেটিং</div>
+    <div class="nav-btn" onclick="page('settings')"><i class="fas fa-cog"></i> সেটিংস</div>
+  </nav>
+  <div class="sb-footer">
+    <input class="sb-input" id="pharmNameInput" placeholder="ফার্মেসির নাম..." onchange="savePharmName()">
+  </div>
+</div>
+
+<div id="main">
+  <div class="topbar">
+    <h2><i id="pageIcon" class="fas fa-home" style="color:var(--green)"></i><span id="pageTitle">ড্যাশবোর্ড</span></h2>
+    <div class="topbar-r">
+      <div class="date-badge" id="dateDisplay"></div>
+      <button class="btn btn-out btn-sm" onclick="quickRefreshAll()" title="সব ডেটা রিফ্রেশ"><i class="fas fa-sync-alt"></i> রিফ্রেশ</button>
+      <span id="connBadge" class="conn-badge conn-wait">সংযোগ হচ্ছে...</span>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div id="p-dashboard" class="page active">
+      <div class="quick-actions">
+        <div class="qa-btn green" onclick="page('sale')"><i class="fas fa-cash-register"></i><span>নতুন বিক্রি</span></div>
+        <div class="qa-btn gold" onclick="page('purchase')"><i class="fas fa-truck"></i><span>নতুন ক্রয়</span></div>
+        <div class="qa-btn red" onclick="page('return')"><i class="fas fa-undo-alt"></i><span>রিটার্ন</span></div>
+        <div class="qa-btn blue" onclick="page('medicines')"><i class="fas fa-plus-circle"></i><span>ওষুধ যোগ</span></div>
+        <div class="qa-btn purple" onclick="page('expenses')"><i class="fas fa-receipt"></i><span>খরচ যোগ</span></div>
+        <div class="qa-btn cyan" onclick="page('barcodes')"><i class="fas fa-barcode"></i><span>বারকোড</span></div>
+      </div>
+      <div class="stats">
+        <div class="sc gold"><div class="sc-label">আজকের বিক্রি</div><div class="sc-val">৳<span id="d-sale">0</span></div><i class="fas fa-chart-line sc-icon" style="color:var(--gold)"></i></div>
+        <div class="sc ok"><div class="sc-label">আজকের লাভ</div><div class="sc-val">৳<span id="d-profit">0</span></div><i class="fas fa-coins sc-icon" style="color:var(--ok)"></i></div>
+        <div class="sc blue"><div class="sc-label">মাসিক বিক্রি</div><div class="sc-val">৳<span id="d-msale">0</span></div><i class="fas fa-calendar sc-icon" style="color:var(--blue)"></i></div>
+        <div class="sc"><div class="sc-label">মোট আইটেম</div><div class="sc-val"><span id="d-meds">0</span></div><i class="fas fa-capsules sc-icon"></i></div>
+        <div class="sc red"><div class="sc-label">কম স্টক</div><div class="sc-val"><span id="d-low">0</span> <small>টি</small></div><i class="fas fa-exclamation-triangle sc-icon" style="color:var(--red)"></i></div>
+        <div class="sc warn"><div class="sc-label">মেয়াদোত্তীর্ণ</div><div class="sc-val"><span id="d-exp">0</span> <small>টি</small></div><i class="fas fa-calendar-times sc-icon" style="color:var(--warn)"></i></div>
+        <div class="sc purple"><div class="sc-label">আজকের ডিসকাউন্ট</div><div class="sc-val">৳<span id="d-disc">0</span></div><i class="fas fa-percent sc-icon" style="color:var(--purple)"></i></div>
+        <div class="sc cyan"><div class="sc-label">মোট বাকি</div><div class="sc-val">৳<span id="d-due">0</span></div><i class="fas fa-user-clock sc-icon" style="color:var(--cyan)"></i></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="fas fa-clock" style="color:var(--gold)"></i> সাম্প্রতিক বিক্রি</span><button class="btn btn-primary btn-sm" onclick="page('sale')"><i class="fas fa-plus"></i> নতুন</button></div>
+          <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>মোট</th><th>লাভ</th><th>অ্যাকশন</th></tr></thead><tbody id="d-recent"><tr><td colspan="5" class="empty">লোড হচ্ছে...</td></tr></tbody></table></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title"><i class="fas fa-exclamation-triangle" style="color:var(--red)"></i> কম স্টক সতর্কতা</span><button class="btn btn-out btn-sm" onclick="page('rstock')">সব দেখুন</button></div>
+          <div class="tbl-wrap"><table><thead><tr><th>ওষুধ</th><th>স্টক</th><th>সীমা</th><th>অবস্থা</th></tr></thead><tbody id="d-lowstock"></tbody></table></div>
+        </div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-calendar-times" style="color:var(--warn)"></i> মেয়াদোত্তীর্ণ / শীঘ্রই শেষ হবে</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>ওষুধ</th><th>ব্যাচ</th><th>মেয়াদ শেষ</th><th>স্টক</th><th>অবস্থা</th></tr></thead><tbody id="d-expiry"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SALE POS -->
+    <div id="p-sale" class="page">
+      <div class="pos-grid">
+        <div>
+          <div class="card" style="margin-bottom:14px">
+            <div class="card-head"><span class="card-title"><i class="fas fa-search"></i> ওষুধ খুঁজুন ও যোগ করুন</span>
+              <div style="display:flex;gap:6px;align-items:center">
+                <span style="font-size:11px;color:var(--text2)">বারকোড স্ক্যান করুন:</span>
+                <input class="fc" id="barcode-scan-input" placeholder="স্ক্যান করুন..." style="width:180px;padding:5px 10px" onchange="scanBarcode(this.value)" autocomplete="off">
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="grid3" style="margin-bottom:12px">
+                <div class="fg"><label>ক্রেতার নাম</label><input class="fc" id="s-customer" placeholder="ক্রেতার নাম..." list="customerList"></div>
+                <div class="fg"><label>ডাক্তার</label><input class="fc" id="s-doctor" placeholder="ডাক্তার..."></div>
+                <div class="fg"><label>ফোন</label><input class="fc" id="s-cphone" placeholder="01XXXXXXXX"></div>
+              </div>
+              <datalist id="customerList"></datalist>
+              <div style="position:relative">
+                <div class="fg"><label>ওষুধ খুঁজুন *</label><input class="fc" id="s-search" placeholder="ওষুধের নাম বা জেনেরিক লিখুন..." oninput="searchMed()" autocomplete="off"></div>
+                <div class="suggest" id="s-suggest" style="display:none"></div>
+              </div>
+              <div class="grid5 mt12">
+                <div class="fg"><label>পরিমাণ</label><input class="fc" type="number" id="s-qty" value="1" min="1"></div>
+                <div class="fg"><label>দাম</label><input class="fc" type="number" id="s-price" placeholder="0"></div>
+                <div class="fg"><label>ডিসকাউন্ট %</label><input class="fc" type="number" id="s-disc" value="0"></div>
+                <div class="fg"><label>ব্যাচ/মেয়াদ</label><input class="fc" id="s-batch" placeholder="অটো" readonly style="background:var(--bg)"></div>
+                <div class="fg"><label>&nbsp;</label><button class="btn btn-primary w-full" onclick="addCart()"><i class="fas fa-plus"></i> যোগ</button></div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span class="card-title"><i class="fas fa-shopping-cart"></i> কার্ট (<span id="cart-count">0</span> আইটেম)</span>
+              <button class="btn btn-out btn-sm" onclick="clearCart()"><i class="fas fa-trash"></i> পরিষ্কার</button>
+            </div>
+            <div class="tbl-wrap"><table><thead><tr><th>#</th><th>ওষুধ</th><th>পরিমাণ</th><th>দাম</th><th>ডি%</th><th>মোট</th><th></th></tr></thead><tbody id="cart-body"><tr><td colspan="7" class="empty"><i class="fas fa-cart-plus"></i><br>কার্ট খালি</td></tr></tbody></table></div>
+            <div class="cart-totals">
+              <div class="tot-box"><div class="tl">সাব মোট</div><div class="tv">৳<span id="t-sub">0</span></div></div>
+              <div class="tot-box"><div class="tl">ডিসকাউন্ট</div><div class="tv text-red">-৳<span id="t-disc">0</span></div></div>
+              <div class="tot-box hl"><div class="tl">মোট দেয়</div><div class="tv">৳<span id="t-total">0</span></div></div>
+              <div class="tot-box" style="border-color:var(--ok)"><div class="tl">লাভ</div><div class="tv text-ok">৳<span id="t-profit">0</span></div></div>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="card" style="position:sticky;top:68px">
+            <div class="card-head"><span class="card-title">পেমেন্ট</span></div>
+            <div class="card-body">
+              <div class="fg" style="margin-bottom:10px"><label>পেমেন্ট পদ্ধতি</label>
+                <select class="fc" id="s-method" onchange="calcChange()"><option>নগদ</option><option>বাকি</option><option>মোবাইল ব্যাংকিং</option><option>কার্ড</option></select>
+              </div>
+              <div class="fg" style="margin-bottom:10px"><label>প্রদত্ত টাকা</label><input class="fc" type="number" id="s-received" placeholder="0" oninput="calcChange()"></div>
+              <div class="fg" style="margin-bottom:10px"><label>ফেরত টাকা</label><input class="fc" type="number" id="s-change" readonly style="background:var(--bg);color:var(--ok);font-weight:700"></div>
+              <div class="fg" id="due-grp" style="display:none;margin-bottom:10px"><label>বাকি পরিমাণ</label><input class="fc" type="number" id="s-due" readonly style="background:#fff3cd;color:#856404;font-weight:700"></div>
+              <div class="fg" style="margin-bottom:10px"><label>নোট</label><input class="fc" id="s-note" placeholder="বিশেষ নোট..."></div>
+              <hr>
+              <button class="btn btn-primary w-full" style="padding:12px;font-size:14px;margin-bottom:8px" onclick="completeSale()"><i class="fas fa-check-circle"></i> বিক্রি সম্পন্ন করুন</button>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">
+                <button class="btn btn-blue w-full btn-sm" onclick="printLastInvoice('a4')"><i class="fas fa-print"></i> A4 প্রিন্ট</button>
+                <button class="btn btn-cyan w-full btn-sm" onclick="printLastInvoice('thermal')"><i class="fas fa-receipt"></i> থার্মাল প্রিন্ট</button>
+              </div>
+              <button class="btn btn-gold w-full btn-sm" onclick="downloadInvoicePDF()"><i class="fas fa-file-pdf"></i> PDF ডাউনলোড</button>
+              <div style="margin-top:8px">
+                <button class="btn btn-out w-full btn-sm" onclick="holdSale()"><i class="fas fa-pause"></i> হোল্ড করুন</button>
+              </div>
+              <div id="held-sales-area" style="margin-top:8px;display:none">
+                <p style="font-size:11px;color:var(--text2);margin-bottom:5px">হোল্ড করা বিক্রি:</p>
+                <div id="held-list"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RETURN -->
+    <div id="p-return" class="page">
+      <div class="alert alert-blue"><i class="fas fa-info-circle"></i> ইনভয়েস নম্বর দিয়ে রিটার্ন খুঁজুন।</div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-search"></i> বিক্রির রেকর্ড খুঁজুন</span></div>
+        <div class="card-body">
+          <div class="grid3">
+            <div class="fg"><label>ইনভয়েস নম্বর</label><input class="fc" id="ret-inv" placeholder="INV1234567..."></div>
+            <div class="fg"><label>গ্রাহকের নাম</label><input class="fc" id="ret-customer" placeholder="গ্রাহকের নাম..."></div>
+            <div class="fg"><label>&nbsp;</label><button class="btn btn-primary w-full" onclick="searchSaleForReturn()"><i class="fas fa-search"></i> খুঁজুন</button></div>
+          </div>
+        </div>
+      </div>
+      <div id="ret-result" style="display:none">
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><span class="card-title" id="ret-sale-title">বিক্রির বিবরণ</span></div>
+          <div class="card-body" id="ret-sale-info"></div>
+        </div>
+        <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><span class="card-title">রিটার্ন আইটেম নির্বাচন করুন</span></div>
+          <div class="card-body" id="ret-items-list"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><span class="card-title">রিটার্ন তথ্য</span></div>
+          <div class="card-body">
+            <div class="grid3">
+              <div class="fg"><label>কারণ</label><select class="fc" id="ret-reason"><option>মেয়াদোত্তীর্ণ</option><option>ক্ষতিগ্রস্ত</option><option>ভুল ওষুধ</option><option>অ্যালার্জি</option><option>অন্যান্য</option></select></div>
+              <div class="fg"><label>রিফান্ড পদ্ধতি</label><select class="fc" id="ret-refund-method"><option>নগদ</option><option>মোবাইল ব্যাংকিং</option><option>ক্রেডিট</option></select></div>
+              <div class="fg"><label>নোট</label><input class="fc" id="ret-note" placeholder="নোট..."></div>
+            </div>
+            <div style="margin-top:14px;display:flex;align-items:center;justify-content:space-between;background:var(--bg);padding:12px;border-radius:10px">
+              <div>
+                <p style="font-size:12px;color:var(--text2)">রিটার্নযোগ্য পরিমাণ</p>
+                <p style="font-size:22px;font-weight:700;color:var(--red)">৳<span id="ret-total">0</span></p>
+              </div>
+              <button class="btn btn-red" style="padding:12px 24px" onclick="processReturn()"><i class="fas fa-undo-alt"></i> রিটার্ন সম্পন্ন</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">রিটার্ন ইতিহাস</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-out btn-sm no-print" onclick="printReturnReport()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadReturnPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-red btn-sm no-print" onclick="deleteAllReturns()"><i class="fas fa-trash-alt"></i> সব ডিলিট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>রিটার্ন ID</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>কারণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody id="ret-hist"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- PURCHASE -->
+    <div id="p-purchase" class="page">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-plus-circle"></i> নতুন ক্রয়</span></div>
+        <div class="card-body">
+          <div class="grid3" style="margin-bottom:12px">
+            <div class="fg"><label>সরবরাহকারী</label><select class="fc" id="pur-sup"><option value="">-- নির্বাচন করুন --</option></select></div>
+            <div class="fg"><label>চালান নং</label><input class="fc" id="pur-inv" placeholder="চালান নম্বর..."></div>
+            <div class="fg"><label>তারিখ</label><input class="fc" type="date" id="pur-date"></div>
+          </div>
+          <div style="position:relative">
+            <div class="fg"><label>ওষুধ খুঁজুন</label><input class="fc" id="pur-search" placeholder="ওষুধের নাম টাইপ করুন..." oninput="searchMedPur()" autocomplete="off"></div>
+            <div class="suggest" id="pur-suggest" style="display:none"></div>
+          </div>
+          <div class="grid5 mt12">
+            <div class="fg"><label>পরিমাণ</label><input class="fc" type="number" id="pur-qty" value="1" min="1"></div>
+            <div class="fg"><label>ক্রয় মূল্য</label><input class="fc" type="number" id="pur-cost" placeholder="0"></div>
+            <div class="fg"><label>বিক্রয় মূল্য</label><input class="fc" type="number" id="pur-price" placeholder="0"></div>
+            <div class="fg"><label>মেয়াদ (মাস-বছর)</label>
+              <div style="display:flex;gap:4px">
+                <input class="fc" type="number" id="pur-exp-m" placeholder="মাস" min="1" max="12" style="width:60px">
+                <input class="fc" type="number" id="pur-exp-y" placeholder="বছর" min="2024" style="width:80px">
+              </div>
+            </div>
+            <div class="fg"><label>ব্যাচ নং</label><input class="fc" id="pur-batch" placeholder="ব্যাচ..."></div>
+          </div>
+          <div style="margin-top:12px;text-align:right"><button class="btn btn-primary" onclick="addPurCart()"><i class="fas fa-plus"></i> তালিকায় যোগ</button></div>
+        </div>
+      </div>
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <span class="card-title">ক্রয় তালিকা</span>
+          <div style="display:flex;gap:8px;align-items:center">
+            <span style="font-size:13px">মোট: <strong>৳<span id="pur-total">0</span></strong></span>
+            <button class="btn btn-primary" onclick="savePurchase()"><i class="fas fa-save"></i> সংরক্ষণ</button>
+            <button class="btn btn-out btn-sm no-print" onclick="printPurchaseOrder()"><i class="fas fa-print"></i> প্রিন্ট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>ওষুধ</th><th>পরিমাণ</th><th>ক্রয়</th><th>বিক্রয়</th><th>ব্যাচ</th><th>মেয়াদ</th><th>মোট</th><th></th></tr></thead><tbody id="pur-cart"><tr><td colspan="9" class="empty"><i class="fas fa-truck"></i><br>কার্ট খালি</td></tr></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">ক্রয় ইতিহাস</span>
+          <div style="display:flex;gap:6px">
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="খুঁজুন..." oninput="filterPurHist(this.value)"></div>
+            <button class="btn btn-out btn-sm no-print" onclick="printPurchaseHistory()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadPurchasePDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-red btn-sm no-print" onclick="deleteAllPurchases()"><i class="fas fa-trash-alt"></i> সব ডিলিট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>চালান</th><th>সরবরাহকারী</th><th>আইটেম</th><th>মোট</th><th>অ্যাকশন</th></tr></thead><tbody id="pur-hist"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- MEDICINES -->
+    <div id="p-medicines" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-plus"></i> নতুন ওষুধ যোগ</span></div>
+        <div class="card-body">
+          <div class="grid4">
+            <div class="fg"><label>ওষুধের নাম *</label><input class="fc" id="m-name" placeholder="ওষুধের নাম..."></div>
+            <div class="fg"><label>জেনেরিক নাম</label><input class="fc" id="m-generic" placeholder="জেনেরিক..."></div>
+            <div class="fg"><label>ক্যাটাগরি</label><select class="fc" id="m-cat"><option>ট্যাবলেট</option><option>ক্যাপসুল</option><option>সিরাপ</option><option>ইনজেকশন</option><option>ড্রপ</option><option>ক্রিম/মলম</option><option>পাউডার</option><option>অন্যান্য</option></select></div>
+            <div class="fg"><label>কোম্পানি</label><input class="fc" id="m-company" placeholder="কোম্পানি..."></div>
+            <div class="fg"><label>ক্রয় মূল্য</label><input class="fc" type="number" id="m-cost" placeholder="0"></div>
+            <div class="fg"><label>বিক্রয় মূল্য</label><input class="fc" type="number" id="m-price" placeholder="0"></div>
+            <div class="fg"><label>বর্তমান স্টক</label><input class="fc" type="number" id="m-stock" value="0"></div>
+            <div class="fg"><label>কম স্টক সীমা</label><input class="fc" type="number" id="m-min" value="10"></div>
+            <div class="fg"><label>ইউনিট</label><select class="fc" id="m-unit"><option>পিস</option><option>বোতল</option><option>বক্স</option><option>স্ট্রিপ</option><option>টিউব</option></select></div>
+            <div class="fg"><label>র্যাক</label><input class="fc" id="m-rack" placeholder="র্যাক A1..."></div>
+            <div class="fg"><label>মেয়াদ শেষ (মাস-বছর)</label>
+              <div style="display:flex;gap:4px">
+                <input class="fc" type="number" id="m-exp-m" placeholder="মাস" min="1" max="12" style="width:70px">
+                <input class="fc" type="number" id="m-exp-y" placeholder="বছর" min="2024" style="width:90px">
+              </div>
+            </div>
+            <div class="fg"><label>বারকোড (খালি রাখলে অটো)</label><input class="fc" id="m-barcode" placeholder="বারকোড বা ফাঁকা রাখুন..."></div>
+          </div>
+          <div style="margin-top:12px;text-align:right"><button class="btn btn-primary" onclick="saveMed()"><i class="fas fa-save"></i> সংরক্ষণ ও বারকোড তৈরি</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">সকল ওষুধ (<span id="m-count">0</span>)</span>
+          <div style="display:flex;gap:7px;align-items:center;flex-wrap:wrap">
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="ওষুধ খুঁজুন..." oninput="filterMeds(this.value)" id="m-filter"></div>
+            <select class="fc" style="width:110px;padding:7px 9px" onchange="filterMedCat(this.value)" id="m-cat-filter"><option value="">সব</option><option>ট্যাবলেট</option><option>ক্যাপসুল</option><option>সিরাপ</option><option>ইনজেকশন</option></select>
+            <button class="btn btn-out btn-sm no-print" onclick="printMedList()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadMedPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-red btn-sm no-print" onclick="deleteAllMeds()"><i class="fas fa-trash-alt"></i> সব ডিলিট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>নাম</th><th>জেনেরিক</th><th>ক্যাটাগরি</th><th>কোম্পানি</th><th>ক্রয়</th><th>বিক্রয়</th><th>স্টক</th><th>মেয়াদ</th><th>অবস্থা</th><th>অ্যাকশন</th></tr></thead><tbody id="m-table"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- INVENTORY -->
+    <div id="p-inventory" class="page">
+      <div class="stats">
+        <div class="sc"><div class="sc-label">মোট আইটেম</div><div class="sc-val"><span id="inv-total-items">0</span></div><i class="fas fa-capsules sc-icon"></i></div>
+        <div class="sc gold"><div class="sc-label">স্টক মূল্য (ক্রয়)</div><div class="sc-val">৳<span id="inv-cost-val">0</span></div><i class="fas fa-boxes sc-icon" style="color:var(--gold)"></i></div>
+        <div class="sc blue"><div class="sc-label">স্টক মূল্য (বিক্রয়)</div><div class="sc-val">৳<span id="inv-sale-val">0</span></div><i class="fas fa-tags sc-icon" style="color:var(--blue)"></i></div>
+        <div class="sc ok"><div class="sc-label">সম্ভাব্য লাভ</div><div class="sc-val">৳<span id="inv-profit-val">0</span></div><i class="fas fa-coins sc-icon" style="color:var(--ok)"></i></div>
+        <div class="sc red"><div class="sc-label">কম স্টক</div><div class="sc-val"><span id="inv-low">0</span></div><i class="fas fa-exclamation sc-icon" style="color:var(--red)"></i></div>
+        <div class="sc warn"><div class="sc-label">মেয়াদোত্তীর্ণ</div><div class="sc-val"><span id="inv-exp">0</span></div><i class="fas fa-calendar-times sc-icon" style="color:var(--warn)"></i></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title"><i class="fas fa-warehouse"></i> ইনভেন্টরি তালিকা</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="খুঁজুন..." oninput="filterInventory(this.value)"></div>
+            <select class="fc" style="width:110px;padding:6px 8px" onchange="filterInvStatus(this.value)"><option value="">সব</option><option value="ok">ঠিক আছে</option><option value="low">কম স্টক</option><option value="zero">শূন্য</option><option value="exp">মেয়াদোত্তীর্ণ</option></select>
+            <button class="btn btn-out btn-sm no-print" onclick="printInventory()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadInventoryPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>নাম</th><th>ক্যাটাগরি</th><th>র্যাক</th><th>স্টক</th><th>ক্রয়</th><th>বিক্রয়</th><th>স্টক মূল্য</th><th>মেয়াদ</th><th>অবস্থা</th><th>অ্যাডজাস্ট</th></tr></thead><tbody id="inv-body"></tbody></table></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title"><i class="fas fa-chart-pie"></i> ক্যাটাগরি বিশ্লেষণ</span></div>
+        <div id="inv-chart" class="chart-wrap"></div>
+      </div>
+    </div>
+
+    <!-- BARCODE MANAGER -->
+    <div id="p-barcodes" class="page">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head">
+          <span class="card-title"><i class="fas fa-barcode"></i> বারকোড ম্যানেজার</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="ওষুধ খুঁজুন..." oninput="filterBarcodes(this.value)"></div>
+            <button class="btn btn-primary btn-sm" onclick="printAllBarcodes()"><i class="fas fa-print"></i> সব প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm" onclick="downloadBarcodesPDF()"><i class="fas fa-file-pdf"></i> PDF ডাউনলোড</button>
+          </div>
+        </div>
+        <div class="alert alert-blue" style="margin:12px 16px 0"><i class="fas fa-info-circle"></i> বারকোড ক্লিক করুন — একটি একটি ডাউনলোড বা প্রিন্ট করুন।</div>
+        <div class="barcode-grid" id="barcode-grid"></div>
+      </div>
+    </div>
+
+    <!-- SUPPLIERS -->
+    <div id="p-suppliers" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-plus"></i> নতুন সরবরাহকারী</span></div>
+        <div class="card-body">
+          <div class="grid3">
+            <div class="fg"><label>নাম *</label><input class="fc" id="sup-name" placeholder="সরবরাহকারীর নাম..."></div>
+            <div class="fg"><label>কোম্পানি</label><input class="fc" id="sup-company" placeholder="কোম্পানি..."></div>
+            <div class="fg"><label>ফোন</label><input class="fc" id="sup-phone" placeholder="01XXXXXXXXX"></div>
+            <div class="fg"><label>ঠিকানা</label><input class="fc" id="sup-address" placeholder="ঠিকানা..."></div>
+            <div class="fg"><label>ইমেইল</label><input class="fc" id="sup-email" placeholder="ইমেইল..."></div>
+            <div class="fg"><label>&nbsp;</label><button class="btn btn-primary w-full" onclick="saveSup()"><i class="fas fa-save"></i> সংরক্ষণ</button></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">সরবরাহকারী তালিকা</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-out btn-sm no-print" onclick="printSuppliers()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-red btn-sm" onclick="deleteAllSuppliers()"><i class="fas fa-trash-alt"></i> সব ডিলিট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>নাম</th><th>কোম্পানি</th><th>ফোন</th><th>ঠিকানা</th><th>মোট ক্রয়</th><th>অ্যাকশন</th></tr></thead><tbody id="sup-table"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- CUSTOMERS -->
+    <div id="p-customers" class="page">
+      <div class="stats">
+        <div class="sc"><div class="sc-label">মোট গ্রাহক</div><div class="sc-val"><span id="cust-count">0</span></div><i class="fas fa-users sc-icon"></i></div>
+        <div class="sc red"><div class="sc-label">বাকি গ্রাহক</div><div class="sc-val"><span id="cust-due-count">0</span></div><i class="fas fa-user-clock sc-icon" style="color:var(--red)"></i></div>
+        <div class="sc gold"><div class="sc-label">নিয়মিত গ্রাহক</div><div class="sc-val"><span id="cust-regular">0</span></div><i class="fas fa-user-check sc-icon" style="color:var(--gold)"></i></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title"><i class="fas fa-users"></i> গ্রাহক তালিকা</span>
+          <div style="display:flex;gap:6px">
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="খুঁজুন..." oninput="filterCustomers(this.value)"></div>
+            <button class="btn btn-out btn-sm no-print" onclick="printCustomers()"><i class="fas fa-print"></i> প্রিন্ট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>নাম</th><th>ফোন</th><th>মোট ক্রয়</th><th>মোট বাকি</th><th>শেষ ক্রয়</th><th>অ্যাকশন</th></tr></thead><tbody id="cust-table"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SALES REPORT -->
+    <div id="p-rsale" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head">
+          <span class="card-title">বিক্রয় রিপোর্ট</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-out btn-sm no-print" onclick="printReport('rsale')"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadSalePDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-red btn-sm no-print" onclick="deleteAllSales()"><i class="fas fa-trash-alt"></i> সব ডিলিট</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="tabs"><button class="tab active" onclick="setSaleRpt('today',this)">আজ</button><button class="tab" onclick="setSaleRpt('week',this)">সাপ্তাহিক</button><button class="tab" onclick="setSaleRpt('month',this)">মাসিক</button><button class="tab" onclick="setSaleRpt('year',this)">বার্ষিক</button><button class="tab" onclick="setSaleRpt('custom',this)">কাস্টম</button></div>
+          <div id="rsal-custom" style="display:none" class="grid2"><div class="fg"><label>শুরু</label><input class="fc" type="date" id="rs-start"></div><div class="fg"><label>শেষ</label><input class="fc" type="date" id="rs-end"></div></div>
+          <button class="btn btn-primary" onclick="loadSaleRpt()"><i class="fas fa-search"></i> রিপোর্ট দেখুন</button>
+        </div>
+      </div>
+      <div class="stats" id="rs-stats"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title" id="rs-title">বিক্রয় বিবরণ</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>ক্রেতা</th><th>আইটেম</th><th>মোট</th><th>ডিস</th><th>লাভ</th><th>পেমেন্ট</th><th>অ্যাকশন</th></tr></thead><tbody id="rs-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- PURCHASE REPORT -->
+    <div id="p-rpurchase" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><span class="card-title">ক্রয় রিপোর্ট</span><button class="btn btn-out btn-sm no-print" onclick="printReport('rpurchase')"><i class="fas fa-print"></i> প্রিন্ট</button></div>
+        <div class="card-body">
+          <div class="tabs"><button class="tab active" onclick="setPurRpt('today',this)">আজ</button><button class="tab" onclick="setPurRpt('week',this)">সাপ্তাহিক</button><button class="tab" onclick="setPurRpt('month',this)">মাসিক</button><button class="tab" onclick="setPurRpt('year',this)">বার্ষিক</button><button class="tab" onclick="setPurRpt('custom',this)">কাস্টম</button></div>
+          <div id="rpur-custom" style="display:none" class="grid2"><div class="fg"><label>শুরু</label><input class="fc" type="date" id="rp-start"></div><div class="fg"><label>শেষ</label><input class="fc" type="date" id="rp-end"></div></div>
+          <button class="btn btn-primary" style="margin-top:10px" onclick="loadPurRpt()"><i class="fas fa-search"></i> রিপোর্ট দেখুন</button>
+        </div>
+      </div>
+      <div class="stats" id="rp-stats"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">ক্রয় বিবরণ</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>চালান</th><th>সরবরাহকারী</th><th>আইটেম</th><th>মোট</th></tr></thead><tbody id="rp-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- RETURN REPORT -->
+    <div id="p-rreturn" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><span class="card-title">রিটার্ন রিপোর্ট</span><button class="btn btn-out btn-sm no-print" onclick="printReport('rreturn')"><i class="fas fa-print"></i> প্রিন্ট</button></div>
+        <div class="card-body">
+          <div class="tabs"><button class="tab active" onclick="setRetRpt('today',this)">আজ</button><button class="tab" onclick="setRetRpt('week',this)">সাপ্তাহিক</button><button class="tab" onclick="setRetRpt('month',this)">মাসিক</button><button class="tab" onclick="setRetRpt('year',this)">বার্ষিক</button><button class="tab" onclick="setRetRpt('custom',this)">কাস্টম</button></div>
+          <div id="rret-custom" style="display:none" class="grid2"><div class="fg"><label>শুরু</label><input class="fc" type="date" id="rret-start"></div><div class="fg"><label>শেষ</label><input class="fc" type="date" id="rret-end"></div></div>
+          <button class="btn btn-primary" style="margin-top:10px" onclick="loadRetRpt()"><i class="fas fa-search"></i> রিপোর্ট দেখুন</button>
+        </div>
+      </div>
+      <div class="stats" id="rret-stats"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">রিটার্ন বিবরণ</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>রিটার্ন ID</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>কারণ</th><th>পরিমাণ</th></tr></thead><tbody id="rret-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- PROFIT REPORT -->
+    <div id="p-rprofit" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><span class="card-title">লাভ/ক্ষতি রিপোর্ট</span><button class="btn btn-out btn-sm no-print" onclick="printReport('rprofit')"><i class="fas fa-print"></i> প্রিন্ট</button></div>
+        <div class="card-body">
+          <div class="tabs"><button class="tab active" onclick="setProRpt('today',this)">আজ</button><button class="tab" onclick="setProRpt('week',this)">সাপ্তাহিক</button><button class="tab" onclick="setProRpt('month',this)">মাসিক</button><button class="tab" onclick="setProRpt('year',this)">বার্ষিক</button><button class="tab" onclick="setProRpt('custom',this)">কাস্টম</button></div>
+          <div id="rpro-custom" style="display:none" class="grid2"><div class="fg"><label>শুরু</label><input class="fc" type="date" id="rpro-start"></div><div class="fg"><label>শেষ</label><input class="fc" type="date" id="rpro-end"></div></div>
+          <button class="btn btn-primary" style="margin-top:10px" onclick="loadProRpt()"><i class="fas fa-search"></i> রিপোর্ট দেখুন</button>
+        </div>
+      </div>
+      <div class="stats" id="rpro-stats"></div>
+      <div class="card"><div class="card-head"><span class="card-title">দৈনিক লাভ চার্ট</span></div><div id="pro-chart" class="chart-wrap"></div></div>
+    </div>
+
+    <!-- STOCK REPORT -->
+    <div id="p-rstock" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head">
+          <span class="card-title">স্টক রিপোর্ট</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-out btn-sm no-print" onclick="printReport('rstock')"><i class="fas fa-print"></i> সব</button>
+            <button class="btn btn-red btn-sm no-print" onclick="printLowStock()"><i class="fas fa-exclamation-triangle"></i> কম স্টক</button>
+            <button class="btn btn-warn btn-sm no-print" onclick="printExpiry()"><i class="fas fa-calendar-times"></i> মেয়াদোত্তীর্ণ</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadStockPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+          </div>
+        </div>
+      </div>
+      <div class="stats" id="stk-stats"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title">স্টক তালিকা</span><div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="খুঁজুন..." oninput="filterStock(this.value)"></div></div>
+        <div class="tbl-wrap"><table><thead><tr><th>#</th><th>নাম</th><th>ক্যাটাগরি</th><th>স্টক</th><th>ক্রয়</th><th>বিক্রয়</th><th>স্টক মূল্য</th><th>মেয়াদ</th><th>অবস্থা</th></tr></thead><tbody id="stk-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- DISCOUNT REPORT -->
+    <div id="p-rdiscount" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head">
+          <span class="card-title"><i class="fas fa-percent"></i> ডিসকাউন্ট রিপোর্ট</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-out btn-sm no-print" onclick="printDiscountReport()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadDiscountPDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+          </div>
+        </div>
+        <div class="card-body">
+          <div class="tabs"><button class="tab active" onclick="setDiscRpt('today',this)">আজ</button><button class="tab" onclick="setDiscRpt('week',this)">সাপ্তাহিক</button><button class="tab" onclick="setDiscRpt('month',this)">মাসিক</button><button class="tab" onclick="setDiscRpt('year',this)">বার্ষিক</button><button class="tab" onclick="setDiscRpt('custom',this)">কাস্টম</button></div>
+          <div id="rdisc-custom" style="display:none" class="grid2"><div class="fg"><label>শুরু</label><input class="fc" type="date" id="rdisc-start"></div><div class="fg"><label>শেষ</label><input class="fc" type="date" id="rdisc-end"></div></div>
+          <button class="btn btn-primary" onclick="loadDiscountRpt()"><i class="fas fa-search"></i> রিপোর্ট দেখুন</button>
+        </div>
+      </div>
+      <div class="stats" id="disc-stats"></div>
+      <div class="card">
+        <div class="card-head"><span class="card-title" id="disc-title">ডিসকাউন্ট বিবরণ</span></div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>সাব মোট</th><th>ডিসকাউন্ট</th><th>মোট</th><th>ডিস %</th></tr></thead><tbody id="disc-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- EXPENSES -->
+    <div id="p-expenses" class="page">
+      <div class="card" style="margin-bottom:14px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-plus"></i> নতুন খরচ</span></div>
+        <div class="card-body">
+          <div class="grid4">
+            <div class="fg"><label>খরচের ধরন *</label><select class="fc" id="exp-type"><option>ভাড়া</option><option>বেতন</option><option>বিদ্যুৎ</option><option>পানি</option><option>ইন্টারনেট</option><option>পরিবহন</option><option>রক্ষণাবেক্ষণ</option><option>অন্যান্য</option></select></div>
+            <div class="fg"><label>পরিমাণ (৳) *</label><input class="fc" type="number" id="exp-amount" placeholder="0"></div>
+            <div class="fg"><label>তারিখ</label><input class="fc" type="date" id="exp-date"></div>
+            <div class="fg"><label>বিবরণ</label><input class="fc" id="exp-note" placeholder="বিস্তারিত..."></div>
+          </div>
+          <div style="margin-top:12px;text-align:right"><button class="btn btn-primary" onclick="saveExp()"><i class="fas fa-save"></i> সংরক্ষণ</button></div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="sc gold"><div class="sc-label">আজকের খরচ</div><div class="sc-val">৳<span id="exp-today">0</span></div></div>
+        <div class="sc red"><div class="sc-label">মাসিক খরচ</div><div class="sc-val">৳<span id="exp-month">0</span></div></div>
+        <div class="sc warn"><div class="sc-label">বার্ষিক খরচ</div><div class="sc-val">৳<span id="exp-year">0</span></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">খরচের ইতিহাস</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn btn-out btn-sm no-print" onclick="printExpenses()"><i class="fas fa-print"></i> প্রিন্ট</button>
+            <button class="btn btn-gold btn-sm no-print" onclick="downloadExpensePDF()"><i class="fas fa-file-pdf"></i> PDF</button>
+            <button class="btn btn-red btn-sm no-print" onclick="deleteAllExpenses()"><i class="fas fa-trash-alt"></i> সব ডিলিট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>পরিমাণ</th><th>অ্যাকশন</th></tr></thead><tbody id="exp-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- DUE -->
+    <div id="p-due" class="page">
+      <div class="stats">
+        <div class="sc red"><div class="sc-label">মোট বাকি</div><div class="sc-val">৳<span id="due-total">0</span></div></div>
+        <div class="sc warn"><div class="sc-label">বাকি গ্রাহক</div><div class="sc-val"><span id="due-count">0</span> জন</div></div>
+        <div class="sc ok"><div class="sc-label">আজকের আদায়</div><div class="sc-val">৳<span id="due-collected-today">0</span></div></div>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">বাকি হিসাব</span>
+          <div style="display:flex;gap:6px">
+            <div class="search-wrap"><i class="fas fa-search"></i><input type="text" placeholder="গ্রাহক খুঁজুন..." oninput="filterDue(this.value)"></div>
+            <button class="btn btn-out btn-sm no-print" onclick="printDue()"><i class="fas fa-print"></i> প্রিন্ট</button>
+          </div>
+        </div>
+        <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>ফোন</th><th>মোট বিল</th><th>প্রদত্ত</th><th>বাকি</th><th>অ্যাকশন</th></tr></thead><tbody id="due-body"></tbody></table></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div id="p-settings" class="page">
+      <div class="card" style="margin-bottom:16px">
+        <div class="card-head"><span class="card-title"><i class="fas fa-store"></i> ফার্মেসি তথ্য</span></div>
+        <div class="card-body">
+          <div class="grid2">
+            <div class="fg"><label>ফার্মেসির নাম</label><input class="fc" id="set-name" placeholder="ফার্মেসির নাম..."></div>
+            <div class="fg"><label>ফোন নম্বর</label><input class="fc" id="set-phone" placeholder="01XXXXXXXXX"></div>
+            <div class="fg"><label>ঠিকানা</label><input class="fc" id="set-address" placeholder="পূর্ণ ঠিকানা..."></div>
+            <div class="fg"><label>লাইসেন্স নম্বর</label><input class="fc" id="set-license" placeholder="ড্রাগ লাইসেন্স..."></div>
+            <div class="fg"><label>ডিফল্ট ডিসকাউন্ট %</label><input class="fc" type="number" id="set-disc" value="0"></div>
+            <div class="fg"><label>কম স্টক ডিফল্ট সীমা</label><input class="fc" type="number" id="set-minstock" value="10"></div>
+          </div>
+          <div style="margin-top:14px;text-align:right"><button class="btn btn-primary" onclick="saveSettings()"><i class="fas fa-save"></i> সংরক্ষণ</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-head"><span class="card-title"><i class="fas fa-database"></i> সিস্টেম তথ্য</span></div>
+        <div class="card-body">
+          <div class="alert alert-ok"><i class="fas fa-check-circle"></i> Firebase Firestore — সব ডেটা ক্লাউডে সেভ হচ্ছে।</div>
+          <div class="grid4" style="margin-top:12px">
+            <div class="sc"><div class="sc-label">মোট বিক্রি</div><div class="sc-val"><span id="set-sale-count">0</span></div></div>
+            <div class="sc"><div class="sc-label">মোট ক্রয়</div><div class="sc-val"><span id="set-pur-count">0</span></div></div>
+            <div class="sc"><div class="sc-label">ওষুধ</div><div class="sc-val"><span id="set-med-count">0</span></div></div>
+            <div class="sc"><div class="sc-label">রিটার্ন</div><div class="sc-val"><span id="set-ret-count">0</span></div></div>
+          </div>
+          <div style="margin-top:14px">
+            <div class="alert alert-warn" style="margin-bottom:10px"><i class="fas fa-exclamation-triangle"></i> সতর্কতা: নিচের অপশনগুলো সব ডেটা স্থায়ীভাবে মুছে ফেলবে!</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <button class="btn btn-red btn-sm" onclick="deleteAllSales()"><i class="fas fa-trash"></i> সব বিক্রি মুছুন</button>
+              <button class="btn btn-red btn-sm" onclick="deleteAllPurchases()"><i class="fas fa-trash"></i> সব ক্রয় মুছুন</button>
+              <button class="btn btn-red btn-sm" onclick="deleteAllReturns()"><i class="fas fa-trash"></i> সব রিটার্ন মুছুন</button>
+              <button class="btn btn-red btn-sm" onclick="deleteAllExpenses()"><i class="fas fa-trash"></i> সব খরচ মুছুন</button>
+              <button class="btn btn-red btn-sm" onclick="deleteAllMeds()"><i class="fas fa-trash"></i> সব ওষুধ মুছুন</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- Print area -->
+<div id="invoice-print"></div>
+
+<!-- MODALS -->
+<div class="overlay" id="editMedModal">
+  <div class="modal">
+    <div class="modal-head"><span class="modal-title"><i class="fas fa-edit"></i> ওষুধ সম্পাদনা</span><button class="modal-close" onclick="closeM('editMedModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="em-id">
+      <div class="grid2">
+        <div class="fg"><label>নাম</label><input class="fc" id="em-name"></div>
+        <div class="fg"><label>জেনেরিক</label><input class="fc" id="em-generic"></div>
+        <div class="fg"><label>ক্যাটাগরি</label><select class="fc" id="em-cat"><option>ট্যাবলেট</option><option>ক্যাপসুল</option><option>সিরাপ</option><option>ইনজেকশন</option><option>অন্যান্য</option></select></div>
+        <div class="fg"><label>কোম্পানি</label><input class="fc" id="em-company"></div>
+        <div class="fg"><label>ক্রয় মূল্য</label><input class="fc" type="number" id="em-cost"></div>
+        <div class="fg"><label>বিক্রয় মূল্য</label><input class="fc" type="number" id="em-price"></div>
+        <div class="fg"><label>স্টক</label><input class="fc" type="number" id="em-stock"></div>
+        <div class="fg"><label>কম স্টক সীমা</label><input class="fc" type="number" id="em-min"></div>
+        <div class="fg"><label>র্যাক</label><input class="fc" id="em-rack"></div>
+        <div class="fg"><label>মেয়াদ শেষ (মাস-বছর)</label>
+          <div style="display:flex;gap:4px">
+            <input class="fc" type="number" id="em-exp-m" placeholder="মাস" min="1" max="12" style="width:70px">
+            <input class="fc" type="number" id="em-exp-y" placeholder="বছর" style="width:90px">
+          </div>
+        </div>
+        <div class="fg"><label>বারকোড</label><input class="fc" id="em-barcode"></div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-out" onclick="closeM('editMedModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="updateMed()"><i class="fas fa-save"></i> আপডেট</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="stockAdjModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head"><span class="modal-title"><i class="fas fa-sliders-h"></i> স্টক অ্যাডজাস্ট</span><button class="modal-close" onclick="closeM('stockAdjModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="adj-id">
+      <p style="margin-bottom:12px;font-size:13px">ওষুধ: <strong id="adj-name"></strong></p>
+      <p style="margin-bottom:12px;font-size:13px">বর্তমান স্টক: <strong class="text-blue" id="adj-current"></strong></p>
+      <div class="fg" style="margin-bottom:10px"><label>ধরন</label><select class="fc" id="adj-type"><option value="add">যোগ (+)</option><option value="sub">বিয়োগ (-)</option><option value="set">নির্দিষ্ট সেট</option></select></div>
+      <div class="fg" style="margin-bottom:10px"><label>পরিমাণ</label><input class="fc" type="number" id="adj-qty" placeholder="0"></div>
+      <div class="fg"><label>কারণ</label><input class="fc" id="adj-reason" placeholder="কারণ..."></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-out" onclick="closeM('stockAdjModal')">বাতিল</button>
+      <button class="btn btn-primary" onclick="applyStockAdj()"><i class="fas fa-check"></i> প্রয়োগ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="duePayModal">
+  <div class="modal" style="max-width:400px">
+    <div class="modal-head"><span class="modal-title"><i class="fas fa-money-bill"></i> বাকি পরিশোধ</span><button class="modal-close" onclick="closeM('duePayModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body">
+      <input type="hidden" id="dp-id">
+      <p style="margin-bottom:4px;font-size:13px">গ্রাহক: <strong id="dp-name"></strong></p>
+      <p style="margin-bottom:12px">মোট বাকি: <strong class="text-red" id="dp-total"></strong></p>
+      <div class="fg" style="margin-bottom:10px"><label>পরিশোধ পরিমাণ</label><input class="fc" type="number" id="dp-amount" placeholder="0"></div>
+      <div class="fg"><label>পেমেন্ট পদ্ধতি</label><select class="fc" id="dp-method"><option>নগদ</option><option>মোবাইল ব্যাংকিং</option><option>কার্ড</option></select></div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-out" onclick="closeM('duePayModal')">বাতিল</button>
+      <button class="btn btn-ok" onclick="payDue()"><i class="fas fa-check"></i> পরিশোধ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="custHistModal">
+  <div class="modal" style="max-width:700px">
+    <div class="modal-head"><span class="modal-title"><i class="fas fa-history"></i> গ্রাহকের ক্রয় ইতিহাস</span><button class="modal-close" onclick="closeM('custHistModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body" id="cust-hist-body"></div>
+    <div class="modal-foot"><button class="btn btn-out" onclick="closeM('custHistModal')">বন্ধ</button></div>
+  </div>
+</div>
+
+<!-- Barcode single view modal -->
+<div class="overlay" id="barcodeViewModal">
+  <div class="modal" style="max-width:360px">
+    <div class="modal-head"><span class="modal-title"><i class="fas fa-barcode"></i> বারকোড</span><button class="modal-close" onclick="closeM('barcodeViewModal')"><i class="fas fa-times"></i></button></div>
+    <div class="modal-body" style="text-align:center">
+      <p id="bc-modal-name" style="font-weight:700;font-size:15px;margin-bottom:8px;color:var(--green-d)"></p>
+      <svg id="bc-modal-svg" style="max-width:100%;margin:0 auto;display:block"></svg>
+      <p id="bc-modal-code" style="font-size:12px;color:var(--text2);margin-top:6px;letter-spacing:2px"></p>
+      <p id="bc-modal-price" style="font-size:13px;font-weight:600;color:var(--green);margin-top:4px"></p>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-out" onclick="closeM('barcodeViewModal')">বন্ধ</button>
+      <button class="btn btn-blue" onclick="downloadSingleBarcode()"><i class="fas fa-download"></i> ডাউনলোড</button>
+      <button class="btn btn-primary" onclick="printSingleBarcode()"><i class="fas fa-print"></i> প্রিন্ট</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+// ===== FIREBASE =====
+const firebaseConfig={apiKey:"AIzaSyA_we66a6Cztlpi-vLuCxWiWVhshnmLp80",authDomain:"service-e6b78.firebaseapp.com",projectId:"service-e6b78",storageBucket:"service-e6b78.firebasestorage.app",messagingSenderId:"977271686457",appId:"1:977271686457:web:fdf57c20f7f07fdaaf94e8"};
+firebase.initializeApp(firebaseConfig);
+const db=firebase.firestore();
+db.enablePersistence().catch(e=>console.log(e.code));
+
+// ===== STATE =====
+let meds=[],sups=[],sales=[],purs=[],exps=[],returns=[];
+let cart=[],purCart=[],heldSales=[];
+let selMed=null,selMedPur=null,currentRetSale=null;
+let saleRptType='today',purRptType='today',proRptType='today',retRptType='today',discRptType='today';
+let cfg={},lastInvoice=null,duePaidToday=0;
+let currentBarcodeId=null;
+
+const C={meds:'medicines',sups:'suppliers',sales:'sales',purs:'purchases',exps:'expenses',returns:'returns',cfg:'settings'};
+
+// ===== STARTUP =====
+window.addEventListener('load',()=>{
+  updateDate();setInterval(updateDate,60000);
+  loadCfgLocal();initFirebase();setDefaults();
+});
+function setDefaults(){
+  const today=new Date().toISOString().split('T')[0];
+  ['pur-date','exp-date','rs-start','rs-end','rp-start','rp-end','rpro-start','rpro-end','rret-start','rret-end','rdisc-start','rdisc-end'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=today;});
+}
+async function initFirebase(){
+  try{await db.collection(C.cfg).limit(1).get();
+    document.getElementById('connBadge').textContent='✓ সংযুক্ত';document.getElementById('connBadge').className='conn-badge conn-ok';
+    loadAll();
+  }catch(e){document.getElementById('connBadge').textContent='✗ অফলাইন';document.getElementById('connBadge').className='conn-badge conn-err';toast('Firebase সংযোগ নেই!','err');}
+}
+function loadAll(){loadCfg();loadMeds();loadSups();loadSales();loadPurs();loadExps();loadReturns();}
+function quickRefreshAll(){toast('সব ডেটা রিফ্রেশ হচ্ছে...','warn');loadAll();}
+
+function updateDate(){const now=new Date();document.getElementById('dateDisplay').textContent=now.toLocaleDateString('bn-BD',{weekday:'short',year:'numeric',month:'long',day:'numeric'});}
+
+// ===== NAV =====
+const pageIcons={dashboard:'fa-home',sale:'fa-cash-register',return:'fa-undo-alt',purchase:'fa-truck',medicines:'fa-capsules',inventory:'fa-warehouse',barcodes:'fa-barcode',suppliers:'fa-industry',customers:'fa-users',rsale:'fa-chart-line',rpurchase:'fa-chart-bar',rreturn:'fa-exchange-alt',rprofit:'fa-coins',rstock:'fa-boxes',rdiscount:'fa-percent',expenses:'fa-receipt',due:'fa-user-clock',settings:'fa-cog'};
+const titles={dashboard:'ড্যাশবোর্ড',sale:'বিক্রি (POS)',return:'রিটার্ন',purchase:'ক্রয়',medicines:'ওষুধ স্টক',inventory:'ইনভেন্টরি',barcodes:'বারকোড ম্যানেজার',suppliers:'সরবরাহকারী',customers:'গ্রাহক',rsale:'বিক্রয় রিপোর্ট',rpurchase:'ক্রয় রিপোর্ট',rreturn:'রিটার্ন রিপোর্ট',rprofit:'লাভ/ক্ষতি',rstock:'স্টক রিপোর্ট',rdiscount:'ডিসকাউন্ট রিপোর্ট',expenses:'খরচ',due:'বাকি হিসাব',settings:'সেটিংস'};
+
+function page(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('p-'+id);if(pg)pg.classList.add('active');
+  document.querySelectorAll('.nav-btn').forEach(n=>{if((n.getAttribute('onclick')||'').includes("'"+id+"'"))n.classList.add('active');});
+  document.getElementById('pageTitle').textContent=titles[id]||id;
+  const ic=document.getElementById('pageIcon');ic.className='fas '+(pageIcons[id]||'fa-circle')+' ';ic.style.color='var(--green)';
+  if(id==='dashboard')refreshDash();
+  if(id==='rstock')loadStockRpt();
+  if(id==='expenses'){loadExpStats();setDefaults();}
+  if(id==='due')loadDue();
+  if(id==='inventory')loadInventory();
+  if(id==='customers')loadCustomers();
+  if(id==='settings')updateSettingsCounts();
+  if(id==='return')loadRetHist();
+  if(id==='barcodes')renderBarcodes(meds);
+  if(id==='purchase'){loadPurHist();document.getElementById('pur-date').value=new Date().toISOString().split('T')[0];}
+  if(id==='rdiscount')loadDiscountRpt();
+}
+
+function toast(msg,type='ok'){
+  const t=document.createElement('div');t.className='toast '+type;
+  const ic={ok:'fa-check-circle',err:'fa-times-circle',warn:'fa-exclamation-circle'};
+  t.innerHTML=`<i class="fas ${ic[type]||'fa-info'}"></i> ${msg}`;
+  document.getElementById('toasts').appendChild(t);setTimeout(()=>t.remove(),3500);
+}
+function closeM(id){document.getElementById(id).classList.remove('active');}
+
+// ===== SETTINGS =====
+function loadCfgLocal(){const s=localStorage.getItem('pharmCfg');if(s){cfg=JSON.parse(s);applyCfg();}}
+function applyCfg(){
+  if(cfg.name){document.getElementById('pharmNameDisplay').textContent=cfg.name;document.getElementById('pharmNameInput').value=cfg.name;const sn=document.getElementById('set-name');if(sn)sn.value=cfg.name;}
+  ['phone','address','license'].forEach(k=>{const el=document.getElementById('set-'+k);if(el&&cfg[k])el.value=cfg[k];});
+  if(cfg.discount!==undefined){const el=document.getElementById('set-disc');if(el)el.value=cfg.discount;}
+}
+async function loadCfg(){try{const snap=await db.collection(C.cfg).limit(1).get();snap.forEach(d=>{cfg={id:d.id,...d.data()};});applyCfg();localStorage.setItem('pharmCfg',JSON.stringify(cfg));}catch(e){}}
+async function saveSettings(){
+  const s={name:document.getElementById('set-name').value,phone:document.getElementById('set-phone').value,address:document.getElementById('set-address').value,license:document.getElementById('set-license').value,discount:parseFloat(document.getElementById('set-disc').value)||0,minStock:parseInt(document.getElementById('set-minstock').value)||10};
+  try{if(cfg.id)await db.collection(C.cfg).doc(cfg.id).update(s);else{const ref=await db.collection(C.cfg).add(s);cfg.id=ref.id;}Object.assign(cfg,s);applyCfg();localStorage.setItem('pharmCfg',JSON.stringify(cfg));toast('সেটিং সংরক্ষিত');}catch(e){toast('ত্রুটি','err');}
+}
+function savePharmName(){const name=document.getElementById('pharmNameInput').value;document.getElementById('pharmNameDisplay').textContent=name||'ফার্মেসি';cfg.name=name;localStorage.setItem('pharmCfg',JSON.stringify(cfg));}
+function updateSettingsCounts(){document.getElementById('set-sale-count').textContent=sales.length;document.getElementById('set-pur-count').textContent=purs.length;document.getElementById('set-med-count').textContent=meds.length;document.getElementById('set-ret-count').textContent=returns.length;}
+
+// ===== HELPERS =====
+function expiryStr(m,y){if(!m||!y)return '';return y+'-'+(String(m).padStart(2,'0'));}
+function expiryDisplay(str){if(!str)return '-';const [y,m]=str.split('-');return m+'/'+y;}
+
+// ===== MEDICINES =====
+async function loadMeds(){
+  try{const snap=await db.collection(C.meds).orderBy('name').get();meds=[];snap.forEach(d=>meds.push({id:d.id,...d.data()}));renderMeds(meds);document.getElementById('m-count').textContent=meds.length;refreshDash();}catch(e){}
+}
+function getMedStatus(m){const now=new Date();if(m.expiry&&new Date(m.expiry+'-01')<=now)return 'exp';if((m.stock||0)===0)return 'zero';if((m.stock||0)<=(m.minStock||10))return 'low';return 'ok';}
+function getStatusBadge(st){if(st==='exp')return'<span class="badge b-purple">মেয়াদোত্তীর্ণ</span>';if(st==='zero')return'<span class="badge b-red">শূন্য স্টক</span>';if(st==='low')return'<span class="badge b-warn">কম স্টক</span>';return'<span class="badge b-ok">ঠিক আছে</span>';}
+
+function renderMeds(list){
+  const tb=document.getElementById('m-table');
+  if(!list.length){tb.innerHTML='<tr><td colspan="11" class="empty"><i class="fas fa-capsules"></i><br>কোনো ওষুধ নেই</td></tr>';return;}
+  tb.innerHTML=list.map((m,i)=>{const st=getMedStatus(m);return`<tr>
+    <td>${i+1}</td><td><strong>${m.name}</strong>${m.barcode?`<br><span style="font-size:10px;color:var(--text3)">${m.barcode}</span>`:''}</td>
+    <td>${m.generic||'-'}</td><td>${m.category||'-'}</td><td>${m.company||'-'}</td>
+    <td>৳${m.cost||0}</td><td>৳${m.price||0}</td>
+    <td class="${st!=='ok'?'bold text-red':''}">${m.stock||0} ${m.unit||''}</td>
+    <td>${expiryDisplay(m.expiry)}</td><td>${getStatusBadge(st)}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-out btn-sm btn-ico" onclick="editMed('${m.id}')"><i class="fas fa-edit"></i></button>
+      <button class="btn btn-blue btn-sm btn-ico" onclick="openStockAdj('${m.id}')"><i class="fas fa-sliders-h"></i></button>
+      <button class="btn btn-purple btn-sm btn-ico" onclick="showBarcodeById('${m.id}')"><i class="fas fa-barcode"></i></button>
+      <button class="btn btn-red btn-sm btn-ico" onclick="delMed('${m.id}')"><i class="fas fa-trash"></i></button>
+    </td></tr>`;}).join('');
+}
+function filterMeds(q){const cat=document.getElementById('m-cat-filter').value;renderMeds(meds.filter(m=>(cat?m.category===cat:true)&&((m.name||'').toLowerCase().includes(q.toLowerCase())||(m.generic||'').toLowerCase().includes(q.toLowerCase()))));}
+function filterMedCat(cat){const q=document.getElementById('m-filter').value;renderMeds(meds.filter(m=>(cat?m.category===cat:true)&&((m.name||'').toLowerCase().includes(q.toLowerCase())||(m.generic||'').toLowerCase().includes(q.toLowerCase()))));}
+
+// Generate barcode value
+function genBarcode(name){return 'MED'+Date.now().toString().slice(-8);}
+
+async function saveMed(){
+  const name=document.getElementById('m-name').value.trim();if(!name){toast('ওষুধের নাম দিন','warn');return;}
+  const expM=document.getElementById('m-exp-m').value;const expY=document.getElementById('m-exp-y').value;
+  const barcode=document.getElementById('m-barcode').value||genBarcode(name);
+  const med={name,generic:document.getElementById('m-generic').value,category:document.getElementById('m-cat').value,company:document.getElementById('m-company').value,cost:parseFloat(document.getElementById('m-cost').value)||0,price:parseFloat(document.getElementById('m-price').value)||0,stock:parseInt(document.getElementById('m-stock').value)||0,minStock:parseInt(document.getElementById('m-min').value)||10,unit:document.getElementById('m-unit').value,rack:document.getElementById('m-rack').value,expiry:expiryStr(expM,expY),barcode,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{const ref=await db.collection(C.meds).add(med);med.id=ref.id;meds.push(med);renderMeds(meds);document.getElementById('m-count').textContent=meds.length;
+  ['m-name','m-generic','m-company','m-cost','m-price','m-rack','m-exp-m','m-exp-y','m-barcode'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('m-stock').value='0';document.getElementById('m-min').value='10';
+  toast('ওষুধ সংরক্ষিত ও বারকোড তৈরি হয়েছে');refreshDash();renderBarcodes(meds);}catch(e){toast('ত্রুটি','err');}
+}
+function editMed(id){
+  const m=meds.find(x=>x.id===id);if(!m)return;
+  document.getElementById('em-id').value=id;document.getElementById('em-name').value=m.name;document.getElementById('em-generic').value=m.generic||'';
+  document.getElementById('em-cat').value=m.category||'ট্যাবলেট';document.getElementById('em-company').value=m.company||'';
+  document.getElementById('em-cost').value=m.cost||0;document.getElementById('em-price').value=m.price||0;
+  document.getElementById('em-stock').value=m.stock||0;document.getElementById('em-min').value=m.minStock||10;
+  document.getElementById('em-rack').value=m.rack||'';document.getElementById('em-barcode').value=m.barcode||'';
+  if(m.expiry){const[y,mo]=m.expiry.split('-');document.getElementById('em-exp-m').value=parseInt(mo)||'';document.getElementById('em-exp-y').value=y||'';}
+  else{document.getElementById('em-exp-m').value='';document.getElementById('em-exp-y').value='';}
+  document.getElementById('editMedModal').classList.add('active');
+}
+async function updateMed(){
+  const id=document.getElementById('em-id').value;
+  const expM=document.getElementById('em-exp-m').value;const expY=document.getElementById('em-exp-y').value;
+  const u={name:document.getElementById('em-name').value,generic:document.getElementById('em-generic').value,category:document.getElementById('em-cat').value,company:document.getElementById('em-company').value,cost:parseFloat(document.getElementById('em-cost').value)||0,price:parseFloat(document.getElementById('em-price').value)||0,stock:parseInt(document.getElementById('em-stock').value)||0,minStock:parseInt(document.getElementById('em-min').value)||10,rack:document.getElementById('em-rack').value,expiry:expiryStr(expM,expY),barcode:document.getElementById('em-barcode').value||''};
+  try{await db.collection(C.meds).doc(id).update(u);const i=meds.findIndex(m=>m.id===id);if(i!==-1)meds[i]={...meds[i],...u};renderMeds(meds);closeM('editMedModal');toast('আপডেট হয়েছে');refreshDash();}catch(e){toast('ত্রুটি','err');}
+}
+async function delMed(id){
+  if(!confirm('এই ওষুধ মুছে ফেলবেন?'))return;
+  try{await db.collection(C.meds).doc(id).delete();meds=meds.filter(m=>m.id!==id);renderMeds(meds);document.getElementById('m-count').textContent=meds.length;toast('মুছে গেছে','warn');refreshDash();}catch(e){toast('ত্রুটি','err');}
+}
+function openStockAdj(id){
+  const m=meds.find(x=>x.id===id);if(!m)return;
+  document.getElementById('adj-id').value=id;document.getElementById('adj-name').textContent=m.name;document.getElementById('adj-current').textContent=m.stock||0;document.getElementById('adj-qty').value='';document.getElementById('adj-reason').value='';
+  document.getElementById('stockAdjModal').classList.add('active');
+}
+async function applyStockAdj(){
+  const id=document.getElementById('adj-id').value;const type=document.getElementById('adj-type').value;const qty=parseInt(document.getElementById('adj-qty').value)||0;
+  const med=meds.find(m=>m.id===id);if(!med)return;
+  let ns=type==='add'?(med.stock||0)+qty:type==='sub'?Math.max(0,(med.stock||0)-qty):qty;
+  try{await db.collection(C.meds).doc(id).update({stock:ns});med.stock=ns;renderMeds(meds);closeM('stockAdjModal');toast(`স্টক আপডেট: ${ns}`);refreshDash();loadInventory();}catch(e){toast('ত্রুটি','err');}
+}
+
+// ===== DELETE ALL FUNCTIONS =====
+async function deleteAllSales(){if(!confirm('সব বিক্রির রেকর্ড মুছে ফেলবেন? এটি পূর্বাবস্থায় ফেরানো যাবে না!'))return;try{const snap=await db.collection(C.sales).get();const batch=db.batch();snap.forEach(d=>batch.delete(d.ref));await batch.commit();sales=[];refreshDash();loadRetHist();toast('সব বিক্রি মুছে গেছে','warn');updateSettingsCounts();}catch(e){toast('ত্রুটি','err');}}
+async function deleteAllPurchases(){if(!confirm('সব ক্রয়ের রেকর্ড মুছে ফেলবেন?'))return;try{const snap=await db.collection(C.purs).get();const batch=db.batch();snap.forEach(d=>batch.delete(d.ref));await batch.commit();purs=[];loadPurHist();toast('সব ক্রয় মুছে গেছে','warn');updateSettingsCounts();}catch(e){toast('ত্রুটি','err');}}
+async function deleteAllReturns(){if(!confirm('সব রিটার্নের রেকর্ড মুছে ফেলবেন?'))return;try{const snap=await db.collection(C.returns).get();const batch=db.batch();snap.forEach(d=>batch.delete(d.ref));await batch.commit();returns=[];loadRetHist();toast('সব রিটার্ন মুছে গেছে','warn');updateSettingsCounts();}catch(e){toast('ত্রুটি','err');}}
+async function deleteAllExpenses(){if(!confirm('সব খরচের রেকর্ড মুছে ফেলবেন?'))return;try{const snap=await db.collection(C.exps).get();const batch=db.batch();snap.forEach(d=>batch.delete(d.ref));await batch.commit();exps=[];renderExps();loadExpStats();toast('সব খরচ মুছে গেছে','warn');updateSettingsCounts();}catch(e){toast('ত্রুটি','err');}}
+async function deleteAllMeds(){if(!confirm('সব ওষুধ মুছে ফেলবেন? স্টক ডেটা চলে যাবে!'))return;try{const snap=await db.collection(C.meds).get();const batch=db.batch();snap.forEach(d=>batch.delete(d.ref));await batch.commit();meds=[];renderMeds([]);document.getElementById('m-count').textContent=0;renderBarcodes([]);toast('সব ওষুধ মুছে গেছে','warn');refreshDash();}catch(e){toast('ত্রুটি','err');}}
+async function deleteAllSuppliers(){if(!confirm('সব সরবরাহকারী মুছে ফেলবেন?'))return;try{const snap=await db.collection(C.sups).get();const batch=db.batch();snap.forEach(d=>batch.delete(d.ref));await batch.commit();sups=[];renderSups();fillSupDrop();toast('সব সরবরাহকারী মুছে গেছে','warn');}catch(e){toast('ত্রুটি','err');}}
+async function deleteSale(id){if(!confirm('এই বিক্রির রেকর্ড মুছবেন?'))return;try{await db.collection(C.sales).doc(id).delete();sales=sales.filter(s=>s.id!==id);refreshDash();loadSaleRpt();toast('মুছে গেছে','warn');}catch(e){toast('ত্রুটি','err');}}
+async function deletePur(id){if(!confirm('এই ক্রয়ের রেকর্ড মুছবেন?'))return;try{await db.collection(C.purs).doc(id).delete();purs=purs.filter(p=>p.id!==id);loadPurHist();toast('মুছে গেছে','warn');}catch(e){toast('ত্রুটি','err');}}
+async function deleteReturn(id){if(!confirm('এই রিটার্ন রেকর্ড মুছবেন?'))return;try{await db.collection(C.returns).doc(id).delete();returns=returns.filter(r=>r.id!==id);loadRetHist();toast('মুছে গেছে','warn');}catch(e){toast('ত্রুটি','err');}}
+
+// ===== BARCODE MANAGER =====
+function renderBarcodes(list){
+  const grid=document.getElementById('barcode-grid');if(!grid)return;
+  if(!list.length){grid.innerHTML='<p class="empty" style="grid-column:1/-1"><i class="fas fa-barcode"></i><br>কোনো ওষুধ নেই</p>';return;}
+  grid.innerHTML=list.map(m=>`<div class="barcode-card" onclick="showBarcodeById('${m.id}')">
+    <svg id="bc-${m.id}"></svg>
+    <div class="bc-name">${m.name}</div>
+    <div class="bc-price">৳${m.price||0} | স্টক: ${m.stock||0}</div>
+  </div>`).join('');
+  // Generate barcodes after render
+  list.forEach(m=>{try{JsBarcode('#bc-'+m.id,m.barcode||m.id.slice(-8),{format:'CODE128',width:1.5,height:50,displayValue:true,fontSize:10,margin:2});}catch(e){}});
+}
+function filterBarcodes(q){renderBarcodes(meds.filter(m=>(m.name||'').toLowerCase().includes(q.toLowerCase())||(m.barcode||'').includes(q)));}
+
+function showBarcodeById(id){
+  const m=meds.find(x=>x.id===id);if(!m)return;
+  currentBarcodeId=id;
+  document.getElementById('bc-modal-name').textContent=m.name;
+  document.getElementById('bc-modal-code').textContent=m.barcode||id.slice(-8);
+  document.getElementById('bc-modal-price').textContent='বিক্রয় মূল্য: ৳'+(m.price||0)+' | কোম্পানি: '+(m.company||'-');
+  document.getElementById('barcodeViewModal').classList.add('active');
+  setTimeout(()=>{try{JsBarcode('#bc-modal-svg',m.barcode||id.slice(-8),{format:'CODE128',width:2,height:80,displayValue:true,fontSize:12,margin:5});}catch(e){};},100);
+}
+function downloadSingleBarcode(){
+  const m=meds.find(x=>x.id===currentBarcodeId);if(!m)return;
+  const svg=document.getElementById('bc-modal-svg');const svgData=new XMLSerializer().serializeToString(svg);const canvas=document.createElement('canvas');canvas.width=300;canvas.height=130;
+  const img=new Image();img.onload=()=>{const ctx=canvas.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,300,130);ctx.drawImage(img,0,0);const link=document.createElement('a');link.download=(m.name||'barcode')+'.png';link.href=canvas.toDataURL();link.click();};
+  img.src='data:image/svg+xml;base64,'+btoa(unescape(encodeURIComponent(svgData)));
+}
+function printSingleBarcode(){
+  const m=meds.find(x=>x.id===currentBarcodeId);if(!m)return;
+  const svg=document.getElementById('bc-modal-svg');const svgHTML=svg.outerHTML;
+  const el=document.getElementById('invoice-print');
+  el.innerHTML=`<div style="text-align:center;padding:20px;font-family:'Hind Siliguri',sans-serif">
+    <h3 style="font-size:14px;margin-bottom:6px;color:#0f4a28">${cfg.name||'ফার্মেসি'}</h3>
+    <p style="font-size:13px;font-weight:700;margin-bottom:4px">${m.name}</p>
+    <p style="font-size:11px;color:#555;margin-bottom:6px">${m.company||''} ${m.category||''}</p>
+    ${svgHTML}
+    <p style="font-size:14px;font-weight:700;margin-top:6px">৳${m.price||0}</p>
+  </div>`;
+  window.print();
+}
+function printAllBarcodes(){
+  const el=document.getElementById('invoice-print');
+  el.innerHTML=`<div style="font-family:'Hind Siliguri',sans-serif;padding:10px">
+    <h2 style="text-align:center;font-size:16px;margin-bottom:12px;color:#0f4a28">${cfg.name||'ফার্মেসি'} — সকল বারকোড</h2>
+    <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px">
+    ${meds.map((m,i)=>`<div style="text-align:center;border:1px solid #ccc;padding:8px;border-radius:6px">
+      <svg id="print-bc-${i}"></svg>
+      <p style="font-size:11px;font-weight:700">${m.name}</p>
+      <p style="font-size:10px;color:#555">৳${m.price||0}</p>
+    </div>`).join('')}
+    </div>
+  </div>`;
+  setTimeout(()=>{meds.forEach((m,i)=>{try{JsBarcode('#print-bc-'+i,m.barcode||m.id.slice(-8),{format:'CODE128',width:1.2,height:40,displayValue:true,fontSize:9,margin:2});}catch(e){}});window.print();},300);
+}
+
+// ===== BARCODE SCAN =====
+function scanBarcode(val){
+  const v=val.trim();if(!v)return;
+  const med=meds.find(m=>m.barcode===v||(m.barcode&&m.barcode.includes(v)));
+  document.getElementById('barcode-scan-input').value='';
+  if(!med){toast('বারকোড পাওয়া যায়নি: '+v,'warn');return;}
+  pickMed(med.id);document.getElementById('s-qty').value=1;document.getElementById('s-search').value=med.name;
+  toast('বারকোড স্ক্যান: '+med.name);
+}
+
+// ===== SUPPLIERS =====
+async function loadSups(){try{const snap=await db.collection(C.sups).get();sups=[];snap.forEach(d=>sups.push({id:d.id,...d.data()}));renderSups();fillSupDrop();}catch(e){}}
+function renderSups(){
+  const tb=document.getElementById('sup-table');
+  if(!sups.length){tb.innerHTML='<tr><td colspan="7" class="empty"><i class="fas fa-industry"></i><br>কোনো সরবরাহকারী নেই</td></tr>';return;}
+  tb.innerHTML=sups.map((s,i)=>`<tr><td>${i+1}</td><td><strong>${s.name}</strong></td><td>${s.company||'-'}</td><td>${s.phone||'-'}</td><td>${s.address||'-'}</td><td>৳${s.totalPurchase||0}</td><td><button class="btn btn-red btn-sm btn-ico" onclick="delSup('${s.id}')"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+}
+function fillSupDrop(){const sel=document.getElementById('pur-sup');sel.innerHTML='<option value="">-- সরবরাহকারী --</option>'+sups.map(s=>`<option value="${s.id}">${s.name}${s.company?' ('+s.company+')':''}</option>`).join('');}
+async function saveSup(){
+  const name=document.getElementById('sup-name').value.trim();if(!name){toast('নাম দিন','warn');return;}
+  const s={name,company:document.getElementById('sup-company').value,phone:document.getElementById('sup-phone').value,address:document.getElementById('sup-address').value,email:document.getElementById('sup-email').value,totalPurchase:0,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{const ref=await db.collection(C.sups).add(s);s.id=ref.id;sups.push(s);renderSups();fillSupDrop();['sup-name','sup-company','sup-phone','sup-address','sup-email'].forEach(id=>document.getElementById(id).value='');toast('সরবরাহকারী যোগ হয়েছে');}catch(e){toast('ত্রুটি','err');}
+}
+async function delSup(id){if(!confirm('মুছবেন?'))return;try{await db.collection(C.sups).doc(id).delete();sups=sups.filter(s=>s.id!==id);renderSups();fillSupDrop();toast('মুছে গেছে','warn');}catch(e){}}
+
+// ===== SALE POS =====
+function fillCustomerList(){const dl=document.getElementById('customerList');if(!dl)return;const names=[...new Set(sales.map(s=>s.customerName).filter(n=>n&&n!=='সাধারণ গ্রাহক'))];dl.innerHTML=names.map(n=>`<option value="${n}">`).join('');}
+function searchMed(){
+  const q=document.getElementById('s-search').value.trim().toLowerCase();const list=document.getElementById('s-suggest');
+  if(!q){list.style.display='none';return;}
+  const f=meds.filter(m=>(m.stock||0)>0&&(m.name.toLowerCase().includes(q)||(m.generic||'').toLowerCase().includes(q)||(m.barcode||'').includes(q))).slice(0,10);
+  if(!f.length){list.style.display='none';return;}
+  list.innerHTML=f.map(m=>`<div class="sug-item" onclick="pickMed('${m.id}')"><div><div class="sn">${m.name}</div><div class="si">${m.generic||m.company||''} | স্টক: ${m.stock} ${m.unit||''}</div></div><div class="sr">৳${m.price}</div></div>`).join('');
+  list.style.display='block';
+}
+function pickMed(id){
+  const m=meds.find(x=>x.id===id);if(!m)return;
+  selMed=m;document.getElementById('s-search').value=m.name;document.getElementById('s-suggest').style.display='none';
+  document.getElementById('s-price').value=m.price;document.getElementById('s-qty').value=1;document.getElementById('s-disc').value=cfg.discount||0;
+  document.getElementById('s-batch').value=expiryDisplay(m.expiry)||'-';
+}
+document.addEventListener('click',e=>{
+  if(!e.target.closest('#s-suggest')&&!e.target.closest('#s-search'))document.getElementById('s-suggest').style.display='none';
+  if(!e.target.closest('#pur-suggest')&&!e.target.closest('#pur-search'))document.getElementById('pur-suggest').style.display='none';
+});
+function addCart(){
+  if(!selMed){toast('ওষুধ নির্বাচন করুন','warn');return;}
+  const qty=parseInt(document.getElementById('s-qty').value)||1;const price=parseFloat(document.getElementById('s-price').value)||0;const disc=parseFloat(document.getElementById('s-disc').value)||0;
+  if(qty<=0||price<=0){toast('পরিমাণ ও দাম দিন','warn');return;}
+  if(qty>(selMed.stock||0)){toast(`স্টক কম! পাওয়া যাচ্ছে: ${selMed.stock}`,'warn');return;}
+  const total=parseFloat((qty*price*(1-disc/100)).toFixed(2));
+  const ex=cart.findIndex(c=>c.medId===selMed.id);
+  if(ex>=0){cart[ex].qty+=qty;cart[ex].total=parseFloat((cart[ex].qty*cart[ex].price*(1-cart[ex].disc/100)).toFixed(2));cart[ex].cost=(selMed.cost||0)*cart[ex].qty;}
+  else cart.push({medId:selMed.id,name:selMed.name,qty,price,disc,total,cost:parseFloat(((selMed.cost||0)*qty).toFixed(2)),unit:selMed.unit||'পিস',expiry:selMed.expiry||''});
+  renderCart();document.getElementById('s-search').value='';document.getElementById('s-qty').value=1;document.getElementById('s-batch').value='';selMed=null;
+}
+function renderCart(){
+  const tb=document.getElementById('cart-body');document.getElementById('cart-count').textContent=cart.length;
+  if(!cart.length){tb.innerHTML='<tr><td colspan="7" class="empty"><i class="fas fa-cart-plus"></i><br>কার্ট খালি</td></tr>';updateTotals();return;}
+  tb.innerHTML=cart.map((c,i)=>`<tr>
+    <td>${i+1}</td><td><strong>${c.name}</strong>${c.expiry?`<br><span style="font-size:10px;color:var(--text3)">${expiryDisplay(c.expiry)}</span>`:''}</td>
+    <td><input type="number" value="${c.qty}" min="1" style="width:55px;padding:3px 6px;border:1px solid var(--border);border-radius:6px;font-family:inherit" onchange="updateQty(${i},this.value)"></td>
+    <td>৳${c.price}</td><td>${c.disc}%</td><td><strong>৳${c.total.toFixed(2)}</strong></td>
+    <td><button class="btn btn-red btn-sm btn-ico" onclick="remCart(${i})"><i class="fas fa-times"></i></button></td>
+  </tr>`).join('');updateTotals();
+}
+function updateQty(i,v){const qty=parseInt(v)||1;cart[i].qty=qty;cart[i].total=parseFloat((qty*cart[i].price*(1-cart[i].disc/100)).toFixed(2));renderCart();}
+function remCart(i){cart.splice(i,1);renderCart();}
+function clearCart(){cart=[];renderCart();}
+function updateTotals(){
+  const sub=cart.reduce((s,c)=>s+c.price*c.qty,0);const disc=cart.reduce((s,c)=>s+(c.price*c.qty*c.disc/100),0);const total=cart.reduce((s,c)=>s+c.total,0);const cost=cart.reduce((s,c)=>s+c.cost,0);
+  document.getElementById('t-sub').textContent=sub.toFixed(2);document.getElementById('t-disc').textContent=disc.toFixed(2);document.getElementById('t-total').textContent=total.toFixed(2);document.getElementById('t-profit').textContent=(total-cost).toFixed(2);
+}
+function calcChange(){
+  const total=parseFloat(document.getElementById('t-total').textContent)||0;const recv=parseFloat(document.getElementById('s-received').value)||0;const change=recv-total;
+  document.getElementById('s-change').value=change>=0?change.toFixed(2):'0';document.getElementById('s-due').value=change<0?Math.abs(change).toFixed(2):'0';
+  const method=document.getElementById('s-method').value;document.getElementById('due-grp').style.display=(method==='বাকি'||change<0)?'block':'none';
+}
+async function completeSale(){
+  if(!cart.length){toast('কার্টে কিছু নেই','warn');return;}
+  const total=parseFloat(document.getElementById('t-total').textContent)||0;const sub=parseFloat(document.getElementById('t-sub').textContent)||0;const disc=parseFloat(document.getElementById('t-disc').textContent)||0;const profit=parseFloat(document.getElementById('t-profit').textContent)||0;
+  const recv=parseFloat(document.getElementById('s-received').value)||0;const method=document.getElementById('s-method').value;const isDue=method==='বাকি';const due=isDue?Math.max(0,total-recv):0;
+  const invNo='INV'+Date.now().toString().slice(-7);
+  const saleData={invoiceNo:invNo,customerName:document.getElementById('s-customer').value||'সাধারণ গ্রাহক',doctorName:document.getElementById('s-doctor').value||'',customerPhone:document.getElementById('s-cphone').value||'',items:cart.map(c=>({...c})),subtotal:sub,discount:disc,total,profit:parseFloat(profit.toFixed(2)),received:isDue?recv:total,due:parseFloat(due.toFixed(2)),paymentMethod:method,isDue,note:document.getElementById('s-note').value||'',createdAt:firebase.firestore.FieldValue.serverTimestamp(),date:new Date().toISOString().split('T')[0]};
+  try{
+    const ref=await db.collection(C.sales).add(saleData);saleData.id=ref.id;sales.unshift(saleData);lastInvoice={...saleData};
+    for(const item of cart){const med=meds.find(m=>m.id===item.medId);if(med){const ns=(med.stock||0)-item.qty;await db.collection(C.meds).doc(item.medId).update({stock:ns});med.stock=ns;}}
+    toast(`বিক্রি সম্পন্ন! ${invNo}`);clearCart();document.getElementById('s-customer').value='';document.getElementById('s-doctor').value='';document.getElementById('s-cphone').value='';document.getElementById('s-received').value='';document.getElementById('s-change').value='';document.getElementById('s-note').value='';
+    refreshDash();renderMeds(meds);fillCustomerList();setTimeout(()=>buildAndPrint(lastInvoice,'thermal'),300);
+  }catch(e){toast('ত্রুটি: '+e.message,'err');}
+}
+function holdSale(){
+  if(!cart.length){toast('কার্ট খালি','warn');return;}
+  const name=document.getElementById('s-customer').value||'হোল্ড '+(heldSales.length+1);
+  heldSales.push({name,cart:[...cart],customer:document.getElementById('s-customer').value,doctor:document.getElementById('s-doctor').value});
+  clearCart();document.getElementById('s-customer').value='';document.getElementById('s-doctor').value='';
+  toast('হোল্ড: '+name,'warn');renderHeldSales();
+}
+function renderHeldSales(){
+  const area=document.getElementById('held-sales-area');const list=document.getElementById('held-list');
+  if(!heldSales.length){area.style.display='none';return;}
+  area.style.display='block';
+  list.innerHTML=heldSales.map((h,i)=>`<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;background:var(--bg);border-radius:6px;margin-bottom:4px;font-size:12px"><span><strong>${h.name}</strong></span><button class="btn btn-warn btn-sm" onclick="restoreHeld(${i})"><i class="fas fa-play"></i></button></div>`).join('');
+}
+function restoreHeld(i){const h=heldSales[i];cart=[...h.cart];document.getElementById('s-customer').value=h.customer||'';document.getElementById('s-doctor').value=h.doctor||'';heldSales.splice(i,1);renderCart();renderHeldSales();toast('হোল্ড লোড হয়েছে');}
+function printLastInvoice(type='thermal'){if(!lastInvoice){toast('কোনো বিক্রি নেই','warn');return;}buildAndPrint(lastInvoice,type);}
+
+// ===== PURCHASE =====
+function searchMedPur(){
+  const q=document.getElementById('pur-search').value.trim().toLowerCase();const list=document.getElementById('pur-suggest');
+  if(!q){list.style.display='none';return;}
+  const f=meds.filter(m=>m.name.toLowerCase().includes(q)).slice(0,8);
+  if(!f.length){list.style.display='none';return;}
+  list.innerHTML=f.map(m=>`<div class="sug-item" onclick="pickMedPur('${m.id}')"><div><div class="sn">${m.name}</div><div class="si">স্টক: ${m.stock}</div></div><div class="sr">৳${m.price}</div></div>`).join('');
+  list.style.display='block';
+}
+function pickMedPur(id){const m=meds.find(x=>x.id===id);if(!m)return;selMedPur=m;document.getElementById('pur-search').value=m.name;document.getElementById('pur-suggest').style.display='none';document.getElementById('pur-cost').value=m.cost||0;document.getElementById('pur-price').value=m.price||0;}
+function addPurCart(){
+  if(!selMedPur){toast('ওষুধ নির্বাচন করুন','warn');return;}
+  const qty=parseInt(document.getElementById('pur-qty').value)||1;const cost=parseFloat(document.getElementById('pur-cost').value)||0;const price=parseFloat(document.getElementById('pur-price').value)||0;
+  const expM=document.getElementById('pur-exp-m').value;const expY=document.getElementById('pur-exp-y').value;const expiry=expiryStr(expM,expY);const batch=document.getElementById('pur-batch').value;
+  if(qty<=0||cost<=0){toast('পরিমাণ ও ক্রয় মূল্য দিন','warn');return;}
+  purCart.push({medId:selMedPur.id,name:selMedPur.name,qty,cost,salePrice:price,total:qty*cost,expiry,batch});
+  renderPurCart();document.getElementById('pur-search').value='';['pur-qty','pur-cost','pur-price','pur-batch','pur-exp-m','pur-exp-y'].forEach(id=>{const el=document.getElementById(id);if(el)el.value=id==='pur-qty'?1:'';});selMedPur=null;
+}
+function renderPurCart(){
+  const tb=document.getElementById('pur-cart');const total=purCart.reduce((s,c)=>s+c.total,0);document.getElementById('pur-total').textContent=total.toFixed(2);
+  if(!purCart.length){tb.innerHTML='<tr><td colspan="9" class="empty"><i class="fas fa-truck"></i><br>কার্ট খালি</td></tr>';return;}
+  tb.innerHTML=purCart.map((c,i)=>`<tr><td>${i+1}</td><td><strong>${c.name}</strong></td><td>${c.qty}</td><td>৳${c.cost}</td><td>৳${c.salePrice}</td><td>${c.batch||'-'}</td><td>${expiryDisplay(c.expiry)}</td><td><strong>৳${c.total.toFixed(2)}</strong></td><td><button class="btn btn-red btn-sm btn-ico" onclick="remPurCart(${i})"><i class="fas fa-times"></i></button></td></tr>`).join('');
+}
+function remPurCart(i){purCart.splice(i,1);renderPurCart();}
+async function savePurchase(){
+  if(!purCart.length){toast('কার্টে কিছু নেই','warn');return;}
+  const supId=document.getElementById('pur-sup').value;const inv=document.getElementById('pur-inv').value;const date=document.getElementById('pur-date').value;const total=purCart.reduce((s,c)=>s+c.total,0);const sup=sups.find(s=>s.id===supId);
+  const purData={supplierId:supId,supplierName:sup?sup.name:'অজানা',invoiceNo:inv,date:date||new Date().toISOString().split('T')[0],items:[...purCart],total:parseFloat(total.toFixed(2)),createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{
+    const ref=await db.collection(C.purs).add(purData);purData.id=ref.id;purs.unshift(purData);
+    for(const item of purCart){const med=meds.find(m=>m.id===item.medId);if(med){const ns=(med.stock||0)+item.qty;const up={stock:ns};if(item.cost)up.cost=item.cost;if(item.salePrice)up.price=item.salePrice;if(item.expiry)up.expiry=item.expiry;if(item.batch)up.batch=item.batch;await db.collection(C.meds).doc(item.medId).update(up);Object.assign(med,up);}}
+    if(supId&&sup){const nt=(sup.totalPurchase||0)+total;await db.collection(C.sups).doc(supId).update({totalPurchase:nt});sup.totalPurchase=nt;}
+    purCart=[];renderPurCart();loadPurHist();renderMeds(meds);toast('ক্রয় সংরক্ষিত');refreshDash();
+  }catch(e){toast('ত্রুটি','err');}
+}
+async function loadPurs(){try{const snap=await db.collection(C.purs).orderBy('createdAt','desc').get();purs=[];snap.forEach(d=>purs.push({id:d.id,...d.data()}));loadPurHist();}catch(e){}}
+function loadPurHist(){
+  const tb=document.getElementById('pur-hist');
+  if(!purs.length){tb.innerHTML='<tr><td colspan="6" class="empty">কোনো ক্রয় নেই</td></tr>';return;}
+  tb.innerHTML=purs.slice(0,50).map(p=>`<tr><td>${p.date}</td><td>${p.invoiceNo||'-'}</td><td>${p.supplierName}</td><td>${p.items?p.items.length:0}</td><td><strong>৳${p.total}</strong></td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-out btn-sm" onclick="printPurDetail('${p.id}')"><i class="fas fa-print"></i></button>
+      <button class="btn btn-red btn-sm btn-ico" onclick="deletePur('${p.id}')"><i class="fas fa-trash"></i></button>
+    </td></tr>`).join('');
+}
+function filterPurHist(q){
+  const f=purs.filter(p=>(p.supplierName||'').toLowerCase().includes(q.toLowerCase())||(p.invoiceNo||'').toLowerCase().includes(q.toLowerCase()));
+  const tb=document.getElementById('pur-hist');
+  if(!f.length){tb.innerHTML='<tr><td colspan="6" class="empty">কিছু পাওয়া যায়নি</td></tr>';return;}
+  tb.innerHTML=f.slice(0,50).map(p=>`<tr><td>${p.date}</td><td>${p.invoiceNo||'-'}</td><td>${p.supplierName}</td><td>${p.items?p.items.length:0}</td><td><strong>৳${p.total}</strong></td><td><button class="btn btn-out btn-sm" onclick="printPurDetail('${p.id}')"><i class="fas fa-print"></i></button><button class="btn btn-red btn-sm btn-ico" onclick="deletePur('${p.id}')"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+}
+
+// ===== SALES LOAD =====
+async function loadSales(){try{const snap=await db.collection(C.sales).orderBy('createdAt','desc').get();sales=[];snap.forEach(d=>sales.push({id:d.id,...d.data()}));refreshDash();fillCustomerList();}catch(e){}}
+
+// ===== RETURNS =====
+async function loadReturns(){try{const snap=await db.collection(C.returns).orderBy('createdAt','desc').get();returns=[];snap.forEach(d=>returns.push({id:d.id,...d.data()}));loadRetHist();}catch(e){}}
+function loadRetHist(){
+  const tb=document.getElementById('ret-hist');
+  if(!returns.length){tb.innerHTML='<tr><td colspan="7" class="empty"><i class="fas fa-undo-alt"></i><br>কোনো রিটার্ন নেই</td></tr>';return;}
+  tb.innerHTML=returns.slice(0,50).map(r=>`<tr><td>${r.date}</td><td>${r.returnId}</td><td>${r.invoiceNo||'-'}</td><td>${r.customerName||'-'}</td><td>${r.reason||'-'}</td><td class="text-red bold">৳${r.totalAmount||0}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-out btn-sm" onclick="printReturnById('${r.id}')"><i class="fas fa-print"></i></button>
+      <button class="btn btn-red btn-sm btn-ico" onclick="deleteReturn('${r.id}')"><i class="fas fa-trash"></i></button>
+    </td></tr>`).join('');
+}
+function searchSaleForReturn(){
+  const inv=document.getElementById('ret-inv').value.trim();const cust=document.getElementById('ret-customer').value.trim().toLowerCase();
+  let found=null;if(inv)found=sales.find(s=>s.invoiceNo===inv);else if(cust)found=sales.find(s=>(s.customerName||'').toLowerCase().includes(cust));
+  if(!found){toast('পাওয়া যায়নি','warn');return;}
+  currentRetSale=found;showReturnForm(found);
+}
+function showReturnForm(sale){
+  document.getElementById('ret-result').style.display='block';
+  document.getElementById('ret-sale-title').textContent=`ইনভয়েস: ${sale.invoiceNo} | ${sale.date} | ${sale.customerName||'-'}`;
+  document.getElementById('ret-sale-info').innerHTML=`<div class="grid3"><div><p class="sc-label">মোট বিক্রয়</p><p class="bold">৳${sale.total}</p></div><div><p class="sc-label">গ্রাহক</p><p class="bold">${sale.customerName||'-'}</p></div><div><p class="sc-label">পেমেন্ট</p><p class="bold">${sale.paymentMethod||'-'}</p></div></div>`;
+  const container=document.getElementById('ret-items-list');
+  container.innerHTML=sale.items.map((item,i)=>`<div class="return-item" id="ret-item-${i}">
+    <div style="display:flex;justify-content:space-between;align-items:center">
+      <div><label style="display:flex;align-items:center;gap:8px;cursor:pointer"><input type="checkbox" id="ret-chk-${i}" onchange="calcReturnTotal()"><strong>${item.name}</strong></label>
+        <p style="font-size:11px;color:var(--text2);margin-top:3px">৳${item.price} × ${item.qty} = ৳${item.total.toFixed(2)}</p>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <label style="font-size:12px">পরিমাণ:</label>
+        <input type="number" id="ret-qty-${i}" value="${item.qty}" min="1" max="${item.qty}" style="width:60px;padding:4px 6px;border:1.5px solid var(--border);border-radius:6px;font-family:inherit" onchange="calcReturnTotal()">
+      </div>
+    </div></div>`).join('');
+  calcReturnTotal();
+}
+function calcReturnTotal(){
+  if(!currentRetSale)return;let total=0;
+  currentRetSale.items.forEach((item,i)=>{const chk=document.getElementById('ret-chk-'+i);const qty=parseInt(document.getElementById('ret-qty-'+i)?.value)||0;const el=document.getElementById('ret-item-'+i);
+    if(chk&&chk.checked){total+=item.price*qty*(1-item.disc/100);if(el)el.classList.add('selected');}else if(el)el.classList.remove('selected');
+  });document.getElementById('ret-total').textContent=total.toFixed(2);
+}
+async function processReturn(){
+  if(!currentRetSale){toast('বিক্রি নির্বাচন করুন','warn');return;}
+  const retItems=[];let totalAmount=0;
+  currentRetSale.items.forEach((item,i)=>{const chk=document.getElementById('ret-chk-'+i);const qty=parseInt(document.getElementById('ret-qty-'+i)?.value)||0;if(chk&&chk.checked&&qty>0){const amt=item.price*qty*(1-item.disc/100);retItems.push({...item,returnQty:qty,returnAmount:parseFloat(amt.toFixed(2))});totalAmount+=amt;}});
+  if(!retItems.length){toast('আইটেম নির্বাচন করুন','warn');return;}
+  const retId='RET'+Date.now().toString().slice(-7);
+  const retData={returnId:retId,saleId:currentRetSale.id,invoiceNo:currentRetSale.invoiceNo,customerName:currentRetSale.customerName||'-',customerPhone:currentRetSale.customerPhone||'',items:retItems,totalAmount:parseFloat(totalAmount.toFixed(2)),reason:document.getElementById('ret-reason').value,refundMethod:document.getElementById('ret-refund-method').value,note:document.getElementById('ret-note').value||'',date:new Date().toISOString().split('T')[0],createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{
+    const ref=await db.collection(C.returns).add(retData);retData.id=ref.id;returns.unshift(retData);
+    for(const item of retItems){const med=meds.find(m=>m.id===item.medId);if(med){const ns=(med.stock||0)+item.returnQty;await db.collection(C.meds).doc(item.medId).update({stock:ns});med.stock=ns;}}
+    toast(`রিটার্ন সম্পন্ন! ${retId}`);document.getElementById('ret-result').style.display='none';document.getElementById('ret-inv').value='';document.getElementById('ret-customer').value='';currentRetSale=null;loadRetHist();renderMeds(meds);refreshDash();setTimeout(()=>printReturnSlip(retData),300);
+  }catch(e){toast('ত্রুটি','err');}
+}
+
+// ===== DASHBOARD =====
+function refreshDash(){
+  const today=new Date().toISOString().split('T')[0];const month=today.slice(0,7);
+  const tSales=sales.filter(s=>s.date===today);const mSales=sales.filter(s=>(s.date||'').startsWith(month));
+  document.getElementById('d-sale').textContent=tSales.reduce((s,x)=>s+(x.total||0),0).toFixed(0);
+  document.getElementById('d-profit').textContent=tSales.reduce((s,x)=>s+(x.profit||0),0).toFixed(0);
+  document.getElementById('d-msale').textContent=mSales.reduce((s,x)=>s+(x.total||0),0).toFixed(0);
+  document.getElementById('d-meds').textContent=meds.length;
+  const low=meds.filter(m=>(m.stock||0)<=(m.minStock||10));document.getElementById('d-low').textContent=low.length;
+  const now=new Date();const exp=meds.filter(m=>m.expiry&&new Date(m.expiry+'-01')<=now);const soon=meds.filter(m=>{if(!m.expiry)return false;const d=(new Date(m.expiry+'-01')-now)/86400000;return d>0&&d<=90;});
+  document.getElementById('d-exp').textContent=exp.length+soon.length;
+  const todayDisc=tSales.reduce((s,x)=>s+(x.discount||0),0);document.getElementById('d-disc').textContent=todayDisc.toFixed(0);
+  const totalDue=sales.filter(s=>s.isDue&&(s.due||0)>0).reduce((s,x)=>s+(x.due||0),0);document.getElementById('d-due').textContent=totalDue.toFixed(0);
+  const rtb=document.getElementById('d-recent');
+  if(!sales.length){rtb.innerHTML='<tr><td colspan="5" class="empty">কোনো বিক্রি নেই</td></tr>';}
+  else rtb.innerHTML=sales.slice(0,8).map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td class="bold">৳${s.total}</td><td class="text-ok">৳${s.profit||0}</td><td><button class="btn btn-out btn-sm" onclick="buildAndPrint(sales.find(x=>x.id==='${s.id}'),'thermal')"><i class="fas fa-print"></i></button></td></tr>`).join('');
+  const ltb=document.getElementById('d-lowstock');
+  if(!low.length){ltb.innerHTML='<tr><td colspan="4" class="empty">সব ঠিক আছে ✓</td></tr>';}
+  else ltb.innerHTML=low.slice(0,10).map(m=>`<tr><td class="text-red bold">${m.name}</td><td class="text-red bold blink">${m.stock}</td><td>${m.minStock}</td><td>${getStatusBadge(getMedStatus(m))}</td></tr>`).join('');
+  const etb=document.getElementById('d-expiry');const all=[...exp.map(m=>({...m,st:'মেয়াদোত্তীর্ণ'})),...soon.map(m=>({...m,st:'শীঘ্রই শেষ'}))];
+  if(!all.length){etb.innerHTML='<tr><td colspan="5" class="empty">কোনো মেয়াদোত্তীর্ণ ওষুধ নেই ✓</td></tr>';}
+  else etb.innerHTML=all.map(m=>`<tr><td>${m.name}</td><td>${m.batch||'-'}</td><td>${expiryDisplay(m.expiry)}</td><td>${m.stock}</td><td>${m.st==='মেয়াদোত্তীর্ণ'?'<span class="badge b-red">মেয়াদোত্তীর্ণ</span>':'<span class="badge b-warn">শীঘ্রই শেষ</span>'}</td></tr>`).join('');
+}
+
+// ===== INVENTORY =====
+function loadInventory(){
+  const tI=meds.length;const low=meds.filter(m=>(m.stock||0)<=(m.minStock||10)&&(m.stock||0)>0).length;const zero=meds.filter(m=>(m.stock||0)===0).length;const now=new Date();const exp=meds.filter(m=>m.expiry&&new Date(m.expiry+'-01')<=now).length;
+  const tC=meds.reduce((s,m)=>s+(m.stock||0)*(m.cost||0),0);const tS=meds.reduce((s,m)=>s+(m.stock||0)*(m.price||0),0);
+  document.getElementById('inv-total-items').textContent=tI;document.getElementById('inv-cost-val').textContent=tC.toFixed(0);document.getElementById('inv-sale-val').textContent=tS.toFixed(0);document.getElementById('inv-profit-val').textContent=(tS-tC).toFixed(0);document.getElementById('inv-low').textContent=low+zero;document.getElementById('inv-exp').textContent=exp;
+  renderInvTable(meds);
+  const catMap={};meds.forEach(m=>{const cat=m.category||'অন্যান্য';catMap[cat]=(catMap[cat]||0)+1;});const total=Object.values(catMap).reduce((s,v)=>s+v,0)||1;
+  const colors={'ট্যাবলেট':'var(--green)','ক্যাপসুল':'var(--blue)','সিরাপ':'var(--gold)','ইনজেকশন':'var(--red)','ড্রপ':'var(--purple)'};
+  document.getElementById('inv-chart').innerHTML=Object.entries(catMap).sort((a,b)=>b[1]-a[1]).map(([cat,cnt])=>`<div class="c-row"><div class="c-lbl">${cat}</div><div class="c-bg"><div class="c-fill" style="width:${(cnt/total*100).toFixed(0)}%;background:${colors[cat]||'var(--cyan)'}"><span>${cnt}</span></div></div></div>`).join('');
+}
+function renderInvTable(list){
+  const tb=document.getElementById('inv-body');if(!list.length){tb.innerHTML='<tr><td colspan="11" class="empty">কোনো ওষুধ নেই</td></tr>';return;}
+  const now=new Date();
+  tb.innerHTML=list.map((m,i)=>{const st=getMedStatus(m);const isExp=m.expiry&&new Date(m.expiry+'-01')<=now;const val=(m.stock||0)*(m.cost||0);
+    return`<tr><td>${i+1}</td><td><strong>${m.name}</strong></td><td>${m.category||'-'}</td><td>${m.rack||'-'}</td><td class="${st!=='ok'?'bold text-red':''}">${m.stock||0}</td><td>৳${m.cost||0}</td><td>৳${m.price||0}</td><td>৳${val.toFixed(0)}</td><td class="${isExp?'text-red':''}">${expiryDisplay(m.expiry)}</td><td>${getStatusBadge(st)}</td><td><button class="btn btn-blue btn-sm btn-ico" onclick="openStockAdj('${m.id}')"><i class="fas fa-sliders-h"></i></button></td></tr>`;
+  }).join('');
+}
+function filterInventory(q){renderInvTable(meds.filter(m=>(m.name||'').toLowerCase().includes(q.toLowerCase())||(m.category||'').toLowerCase().includes(q.toLowerCase())));}
+function filterInvStatus(st){
+  if(!st){renderInvTable(meds);return;}const now=new Date();
+  let f=meds;
+  if(st==='ok')f=meds.filter(m=>getMedStatus(m)==='ok');if(st==='low')f=meds.filter(m=>(m.stock||0)<=(m.minStock||10)&&(m.stock||0)>0);if(st==='zero')f=meds.filter(m=>(m.stock||0)===0);if(st==='exp')f=meds.filter(m=>m.expiry&&new Date(m.expiry+'-01')<=now);
+  renderInvTable(f);
+}
+
+// ===== CUSTOMERS =====
+function loadCustomers(){
+  const custMap={};
+  sales.forEach(s=>{const n=s.customerName||'সাধারণ গ্রাহক';if(!custMap[n])custMap[n]={name:n,phone:s.customerPhone||'-',totalBuy:0,totalDue:0,lastDate:s.date,count:0};custMap[n].totalBuy+=(s.total||0);custMap[n].totalDue+=(s.due||0);custMap[n].count++;if(s.date>custMap[n].lastDate)custMap[n].lastDate=s.date;});
+  const custs=Object.values(custMap).sort((a,b)=>b.totalBuy-a.totalBuy);
+  document.getElementById('cust-count').textContent=custs.length;document.getElementById('cust-due-count').textContent=custs.filter(c=>c.totalDue>0).length;document.getElementById('cust-regular').textContent=custs.filter(c=>c.count>=3).length;
+  renderCustTable(custs);
+}
+function renderCustTable(custs){
+  const tb=document.getElementById('cust-table');if(!custs.length){tb.innerHTML='<tr><td colspan="7" class="empty"><i class="fas fa-users"></i><br>কোনো গ্রাহক নেই</td></tr>';return;}
+  tb.innerHTML=custs.map((c,i)=>`<tr><td>${i+1}</td><td><strong>${c.name}</strong></td><td>${c.phone}</td><td class="bold">৳${c.totalBuy.toFixed(0)}</td><td class="${c.totalDue>0?'text-red bold':''}">${c.totalDue>0?'৳'+c.totalDue.toFixed(0):'-'}</td><td>${c.lastDate}</td><td><button class="btn btn-blue btn-sm" onclick="showCustHist('${c.name}')"><i class="fas fa-history"></i></button></td></tr>`).join('');
+}
+function filterCustomers(q){
+  const custMap={};sales.forEach(s=>{const n=s.customerName||'সাধারণ গ্রাহক';if(!custMap[n])custMap[n]={name:n,phone:s.customerPhone||'-',totalBuy:0,totalDue:0,lastDate:s.date,count:0};custMap[n].totalBuy+=(s.total||0);custMap[n].totalDue+=(s.due||0);custMap[n].count++;if(s.date>custMap[n].lastDate)custMap[n].lastDate=s.date;});
+  renderCustTable(Object.values(custMap).filter(c=>c.name.toLowerCase().includes(q.toLowerCase())||c.phone.includes(q)));
+}
+function showCustHist(name){
+  const custSales=sales.filter(s=>s.customerName===name);
+  document.getElementById('cust-hist-body').innerHTML=`<div class="stats" style="margin-bottom:12px"><div class="sc"><div class="sc-label">মোট ক্রয়</div><div class="sc-val">${custSales.length}</div></div><div class="sc gold"><div class="sc-label">মোট খরচ</div><div class="sc-val">৳${custSales.reduce((s,x)=>s+x.total,0).toFixed(0)}</div></div><div class="sc red"><div class="sc-label">মোট বাকি</div><div class="sc-val">৳${custSales.reduce((s,x)=>s+(x.due||0),0).toFixed(0)}</div></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>আইটেম</th><th>মোট</th><th>পেমেন্ট</th><th>বাকি</th></tr></thead><tbody>${custSales.map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td>${s.items?s.items.length:0}</td><td>৳${s.total}</td><td>${s.paymentMethod}</td><td class="${(s.due||0)>0?'text-red bold':''}">${(s.due||0)>0?'৳'+s.due:'-'}</td></tr>`).join('')}</tbody></table></div>`;
+  document.getElementById('custHistModal').classList.add('active');
+}
+
+// ===== REPORTS =====
+function getRange(type,s,e){
+  const today=new Date();let start,end;
+  if(type==='today'){start=end=today.toISOString().split('T')[0];}
+  else if(type==='week'){const d=new Date(today);d.setDate(d.getDate()-6);start=d.toISOString().split('T')[0];end=today.toISOString().split('T')[0];}
+  else if(type==='month'){start=today.toISOString().slice(0,7)+'-01';end=today.toISOString().split('T')[0];}
+  else if(type==='year'){start=today.getFullYear()+'-01-01';end=today.toISOString().split('T')[0];}
+  else{start=document.getElementById(s).value;end=document.getElementById(e).value;if(!start||!end){toast('তারিখ দিন','warn');return null;}}
+  return{start,end};
+}
+
+function setSaleRpt(t,btn){saleRptType=t;document.querySelectorAll('#p-rsale .tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('rsal-custom').style.display=t==='custom'?'grid':'none';}
+function loadSaleRpt(){
+  const r=getRange(saleRptType,'rs-start','rs-end');if(!r)return;
+  const f=sales.filter(s=>s.date>=r.start&&s.date<=r.end);
+  const tSale=f.reduce((s,x)=>s+(x.total||0),0);const tProfit=f.reduce((s,x)=>s+(x.profit||0),0);const tDisc=f.reduce((s,x)=>s+(x.discount||0),0);const tDue=f.reduce((s,x)=>s+(x.due||0),0);
+  document.getElementById('rs-stats').innerHTML=`<div class="sc gold"><div class="sc-label">মোট বিক্রি</div><div class="sc-val">৳${tSale.toFixed(0)}</div></div><div class="sc ok"><div class="sc-label">মোট লাভ</div><div class="sc-val">৳${tProfit.toFixed(0)}</div></div><div class="sc"><div class="sc-label">লেনদেন</div><div class="sc-val">${f.length}</div></div><div class="sc warn"><div class="sc-label">ডিসকাউন্ট</div><div class="sc-val">৳${tDisc.toFixed(0)}</div></div><div class="sc red"><div class="sc-label">মোট বাকি</div><div class="sc-val">৳${tDue.toFixed(0)}</div></div>`;
+  document.getElementById('rs-title').textContent=`বিক্রয় বিবরণ (${r.start} ~ ${r.end})`;
+  const tb=document.getElementById('rs-body');if(!f.length){tb.innerHTML='<tr><td colspan="9" class="empty">কোনো বিক্রি নেই</td></tr>';return;}
+  tb.innerHTML=f.map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td>${s.customerName||'-'}</td><td>${s.items?s.items.length:0}</td><td>৳${s.total||0}</td><td class="text-red">-৳${s.discount||0}</td><td class="text-ok">৳${s.profit||0}</td><td>${s.isDue?'<span class="badge b-warn">বাকি</span>':'<span class="badge b-ok">পরিশোধ</span>'} ${s.paymentMethod||''}</td>
+    <td style="white-space:nowrap">
+      <button class="btn btn-out btn-sm" onclick="buildAndPrint(sales.find(x=>x.id==='${s.id}'),'thermal')"><i class="fas fa-print"></i></button>
+      <button class="btn btn-red btn-sm btn-ico" onclick="deleteSale('${s.id}')"><i class="fas fa-trash"></i></button>
+    </td></tr>`).join('');
+}
+
+function setPurRpt(t,btn){purRptType=t;document.querySelectorAll('#p-rpurchase .tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('rpur-custom').style.display=t==='custom'?'grid':'none';}
+function loadPurRpt(){
+  const r=getRange(purRptType,'rp-start','rp-end');if(!r)return;
+  const f=purs.filter(p=>p.date>=r.start&&p.date<=r.end);const total=f.reduce((s,p)=>s+(p.total||0),0);
+  document.getElementById('rp-stats').innerHTML=`<div class="sc gold"><div class="sc-label">মোট ক্রয়</div><div class="sc-val">৳${total.toFixed(0)}</div></div><div class="sc"><div class="sc-label">লেনদেন</div><div class="sc-val">${f.length}</div></div>`;
+  const tb=document.getElementById('rp-body');if(!f.length){tb.innerHTML='<tr><td colspan="5" class="empty">কোনো ক্রয় নেই</td></tr>';return;}
+  tb.innerHTML=f.map(p=>`<tr><td>${p.date}</td><td>${p.invoiceNo||'-'}</td><td>${p.supplierName}</td><td>${p.items?p.items.length:0}</td><td><strong>৳${p.total}</strong></td></tr>`).join('');
+}
+
+function setRetRpt(t,btn){retRptType=t;document.querySelectorAll('#p-rreturn .tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('rret-custom').style.display=t==='custom'?'grid':'none';}
+function loadRetRpt(){
+  const r=getRange(retRptType,'rret-start','rret-end');if(!r)return;
+  const f=returns.filter(x=>x.date>=r.start&&x.date<=r.end);const total=f.reduce((s,x)=>s+(x.totalAmount||0),0);
+  document.getElementById('rret-stats').innerHTML=`<div class="sc red"><div class="sc-label">মোট রিটার্ন</div><div class="sc-val">৳${total.toFixed(0)}</div></div><div class="sc"><div class="sc-label">সংখ্যা</div><div class="sc-val">${f.length}</div></div>`;
+  const tb=document.getElementById('rret-body');if(!f.length){tb.innerHTML='<tr><td colspan="6" class="empty">কোনো রিটার্ন নেই</td></tr>';return;}
+  tb.innerHTML=f.map(x=>`<tr><td>${x.date}</td><td>${x.returnId}</td><td>${x.invoiceNo||'-'}</td><td>${x.customerName||'-'}</td><td>${x.reason||'-'}</td><td class="text-red bold">৳${x.totalAmount||0}</td></tr>`).join('');
+}
+
+function setProRpt(t,btn){proRptType=t;document.querySelectorAll('#p-rprofit .tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('rpro-custom').style.display=t==='custom'?'grid':'none';}
+function loadProRpt(){
+  const r=getRange(proRptType,'rpro-start','rpro-end');if(!r)return;
+  const fS=sales.filter(s=>s.date>=r.start&&s.date<=r.end);const fP=purs.filter(p=>p.date>=r.start&&p.date<=r.end);const fE=exps.filter(e=>e.date>=r.start&&e.date<=r.end);const fR=returns.filter(x=>x.date>=r.start&&x.date<=r.end);
+  const tSale=fS.reduce((s,x)=>s+(x.total||0),0);const gross=fS.reduce((s,x)=>s+(x.profit||0),0);const tPur=fP.reduce((s,p)=>s+(p.total||0),0);const tExp=fE.reduce((s,e)=>s+(e.amount||0),0);const tRet=fR.reduce((s,x)=>s+(x.totalAmount||0),0);const net=gross-tExp-tRet;
+  document.getElementById('rpro-stats').innerHTML=`<div class="sc gold"><div class="sc-label">মোট বিক্রয়</div><div class="sc-val">৳${tSale.toFixed(0)}</div></div><div class="sc ok"><div class="sc-label">গ্রস লাভ</div><div class="sc-val">৳${gross.toFixed(0)}</div></div><div class="sc red"><div class="sc-label">মোট খরচ</div><div class="sc-val">৳${tExp.toFixed(0)}</div></div><div class="sc purple"><div class="sc-label">রিটার্ন</div><div class="sc-val">৳${tRet.toFixed(0)}</div></div><div class="sc ${net>=0?'ok':'red'}"><div class="sc-label">নিট লাভ</div><div class="sc-val ${net>=0?'text-ok':'text-red'}">৳${net.toFixed(0)}</div></div>`;
+  const dayMap={};fS.forEach(s=>{dayMap[s.date]=(dayMap[s.date]||0)+(s.profit||0);});const days=Object.keys(dayMap).sort();const maxP=Math.max(...Object.values(dayMap),1);
+  document.getElementById('pro-chart').innerHTML=days.length===0?'<p class="empty">কোনো ডেটা নেই</p>':days.map(d=>`<div class="c-row"><div class="c-lbl">${d.slice(5)}</div><div class="c-bg"><div class="c-fill" style="width:${(dayMap[d]/maxP*100).toFixed(0)}%"><span>৳${dayMap[d].toFixed(0)}</span></div></div></div>`).join('');
+}
+
+function loadStockRpt(){
+  const tI=meds.length;const low=meds.filter(m=>(m.stock||0)<=(m.minStock||10)).length;const tC=meds.reduce((s,m)=>s+(m.stock||0)*(m.cost||0),0);const tS=meds.reduce((s,m)=>s+(m.stock||0)*(m.price||0),0);
+  document.getElementById('stk-stats').innerHTML=`<div class="sc"><div class="sc-label">মোট আইটেম</div><div class="sc-val">${tI}</div></div><div class="sc red"><div class="sc-label">কম স্টক</div><div class="sc-val">${low}</div></div><div class="sc gold"><div class="sc-label">স্টক মূল্য (ক্রয়)</div><div class="sc-val">৳${tC.toFixed(0)}</div></div><div class="sc blue"><div class="sc-label">স্টক মূল্য (বিক্রয়)</div><div class="sc-val">৳${tS.toFixed(0)}</div></div><div class="sc ok"><div class="sc-label">সম্ভাব্য লাভ</div><div class="sc-val">৳${(tS-tC).toFixed(0)}</div></div>`;
+  renderStockTable(meds);
+}
+function renderStockTable(list){
+  const tb=document.getElementById('stk-body');const now=new Date();
+  if(!list.length){tb.innerHTML='<tr><td colspan="9" class="empty">কোনো ওষুধ নেই</td></tr>';return;}
+  tb.innerHTML=list.map((m,i)=>{const st=getMedStatus(m);return`<tr><td>${i+1}</td><td><strong>${m.name}</strong></td><td>${m.category||'-'}</td><td class="${st!=='ok'?'text-red bold':''}">${m.stock||0}</td><td>৳${m.cost||0}</td><td>৳${m.price||0}</td><td>৳${((m.stock||0)*(m.cost||0)).toFixed(0)}</td><td class="${m.expiry&&new Date(m.expiry+'-01')<=now?'text-red':''}">${expiryDisplay(m.expiry)}</td><td>${getStatusBadge(st)}</td></tr>`;}).join('');
+}
+function filterStock(q){renderStockTable(meds.filter(m=>(m.name||'').toLowerCase().includes(q.toLowerCase())||(m.category||'').toLowerCase().includes(q.toLowerCase())));}
+
+// DISCOUNT REPORT
+function setDiscRpt(t,btn){discRptType=t;document.querySelectorAll('#p-rdiscount .tab').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.getElementById('rdisc-custom').style.display=t==='custom'?'grid':'none';}
+function loadDiscountRpt(){
+  const r=getRange(discRptType,'rdisc-start','rdisc-end');if(!r)return;
+  const f=sales.filter(s=>s.date>=r.start&&s.date<=r.end&&(s.discount||0)>0);
+  const tDisc=f.reduce((s,x)=>s+(x.discount||0),0);const tSales=sales.filter(s=>s.date>=r.start&&s.date<=r.end);const tTotal=tSales.reduce((s,x)=>s+(x.total||0),0);
+  const avgDiscPct=tTotal>0?(tDisc/(tTotal+tDisc)*100).toFixed(1):0;
+  document.getElementById('disc-stats').innerHTML=`<div class="sc purple"><div class="sc-label">মোট ডিসকাউন্ট</div><div class="sc-val">৳${tDisc.toFixed(0)}</div><i class="fas fa-percent sc-icon" style="color:var(--purple)"></i></div><div class="sc"><div class="sc-label">ডিসকাউন্ট সংখ্যা</div><div class="sc-val">${f.length}</div></div><div class="sc warn"><div class="sc-label">গড় ডিসকাউন্ট %</div><div class="sc-val">${avgDiscPct}%</div></div><div class="sc gold"><div class="sc-label">মোট বিক্রয়</div><div class="sc-val">৳${tTotal.toFixed(0)}</div></div>`;
+  document.getElementById('disc-title').textContent=`ডিসকাউন্ট বিবরণ (${r.start} ~ ${r.end})`;
+  const tb=document.getElementById('disc-body');if(!f.length){tb.innerHTML='<tr><td colspan="7" class="empty">কোনো ডিসকাউন্ট নেই</td></tr>';return;}
+  tb.innerHTML=f.map(s=>{const pct=(s.subtotal>0?(s.discount/s.subtotal*100):0).toFixed(1);return`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td>${s.customerName||'-'}</td><td>৳${s.subtotal||0}</td><td class="text-red bold">-৳${s.discount||0}</td><td>৳${s.total}</td><td><span class="badge b-purple">${pct}%</span></td></tr>`;}).join('');
+}
+
+// ===== EXPENSES =====
+async function loadExps(){try{const snap=await db.collection(C.exps).orderBy('createdAt','desc').get();exps=[];snap.forEach(d=>exps.push({id:d.id,...d.data()}));renderExps();loadExpStats();}catch(e){}}
+function loadExpStats(){
+  const today=new Date().toISOString().split('T')[0];const month=today.slice(0,7);const year=today.slice(0,4);
+  document.getElementById('exp-today').textContent=exps.filter(e=>e.date===today).reduce((s,e)=>s+(e.amount||0),0).toFixed(0);
+  document.getElementById('exp-month').textContent=exps.filter(e=>(e.date||'').startsWith(month)).reduce((s,e)=>s+(e.amount||0),0).toFixed(0);
+  document.getElementById('exp-year').textContent=exps.filter(e=>(e.date||'').startsWith(year)).reduce((s,e)=>s+(e.amount||0),0).toFixed(0);
+}
+async function saveExp(){
+  const type=document.getElementById('exp-type').value;const amount=parseFloat(document.getElementById('exp-amount').value)||0;const date=document.getElementById('exp-date').value||new Date().toISOString().split('T')[0];const note=document.getElementById('exp-note').value;
+  if(!amount){toast('পরিমাণ দিন','warn');return;}
+  const exp={type,amount,date,note,createdAt:firebase.firestore.FieldValue.serverTimestamp()};
+  try{const ref=await db.collection(C.exps).add(exp);exp.id=ref.id;exps.unshift(exp);renderExps();loadExpStats();document.getElementById('exp-amount').value='';document.getElementById('exp-note').value='';toast('খরচ সংরক্ষিত');}catch(e){toast('ত্রুটি','err');}
+}
+function renderExps(){
+  const tb=document.getElementById('exp-body');if(!exps.length){tb.innerHTML='<tr><td colspan="5" class="empty"><i class="fas fa-receipt"></i><br>কোনো খরচ নেই</td></tr>';return;}
+  tb.innerHTML=exps.slice(0,50).map(e=>`<tr><td>${e.date}</td><td><strong>${e.type}</strong></td><td>${e.note||'-'}</td><td class="text-red bold">৳${e.amount}</td><td><button class="btn btn-red btn-sm btn-ico" onclick="delExp('${e.id}')"><i class="fas fa-trash"></i></button></td></tr>`).join('');
+}
+async function delExp(id){if(!confirm('মুছবেন?'))return;try{await db.collection(C.exps).doc(id).delete();exps=exps.filter(e=>e.id!==id);renderExps();loadExpStats();toast('মুছে গেছে','warn');}catch(e){toast('ত্রুটি','err');}}
+
+// ===== DUE =====
+function loadDue(){
+  const dueSales=sales.filter(s=>s.isDue&&(s.due||0)>0);const total=dueSales.reduce((s,x)=>s+(x.due||0),0);
+  document.getElementById('due-total').textContent=total.toFixed(0);document.getElementById('due-count').textContent=dueSales.length;document.getElementById('due-collected-today').textContent=duePaidToday.toFixed(0);
+  renderDue(dueSales);
+}
+function renderDue(list){
+  const tb=document.getElementById('due-body');if(!list.length){tb.innerHTML='<tr><td colspan="8" class="empty"><i class="fas fa-user-check"></i><br>কোনো বাকি নেই ✓</td></tr>';return;}
+  tb.innerHTML=list.map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td><strong>${s.customerName||'-'}</strong></td><td>${s.customerPhone||'-'}</td><td>৳${s.total}</td><td>৳${s.received||0}</td><td class="text-red bold">৳${s.due}</td><td><button class="btn btn-ok btn-sm" onclick="openDuePay('${s.id}','${s.due}','${s.customerName||'-'}')"><i class="fas fa-money-bill"></i> পরিশোধ</button></td></tr>`).join('');
+}
+function filterDue(q){renderDue(sales.filter(s=>s.isDue&&(s.due||0)>0&&((s.customerName||'').toLowerCase().includes(q.toLowerCase())||(s.invoiceNo||'').includes(q))));}
+function openDuePay(id,due,name){document.getElementById('dp-id').value=id;document.getElementById('dp-total').textContent='৳'+due;document.getElementById('dp-amount').value=due;document.getElementById('dp-name').textContent=name;document.getElementById('duePayModal').classList.add('active');}
+async function payDue(){
+  const id=document.getElementById('dp-id').value;const amount=parseFloat(document.getElementById('dp-amount').value)||0;const sale=sales.find(s=>s.id===id);if(!sale)return;
+  const remaining=Math.max(0,(sale.due||0)-amount);
+  try{await db.collection(C.sales).doc(id).update({due:remaining,isDue:remaining>0,received:(sale.received||0)+amount});sale.due=remaining;sale.isDue=remaining>0;duePaidToday+=amount;closeM('duePayModal');loadDue();refreshDash();toast('পরিশোধ সম্পন্ন');}catch(e){toast('ত্রুটি','err');}
+}
+
+// ===== PRINT / PDF FUNCTIONS =====
+function getHeader(title){
+  const pName=cfg.name||'ফার্মেসি';const pAddr=cfg.address||'';const pPhone=cfg.phone||'';const pLic=cfg.license||'';const now=new Date().toLocaleString('bn-BD');
+  return`<div style="text-align:center;border-bottom:2px solid #1a6b3c;padding-bottom:12px;margin-bottom:14px">
+    <h2 style="font-size:20px;margin-bottom:3px;color:#0f4a28">${pName}</h2>
+    ${pAddr?`<p style="font-size:12px;color:#555">${pAddr}</p>`:''}
+    ${pPhone?`<p style="font-size:12px">ফোন: ${pPhone}</p>`:''}
+    ${pLic?`<p style="font-size:11px">লাইসেন্স: ${pLic}</p>`:''}
+    <h3 style="margin-top:8px;font-size:14px;background:#1a6b3c;color:#fff;padding:4px 12px;border-radius:4px;display:inline-block">${title}</h3>
+    <p style="font-size:11px;color:#777;margin-top:4px">মুদ্রণ: ${now}</p>
+  </div>`;
+}
+function getTableStyle(){return`<style>*{font-family:'Hind Siliguri',sans-serif}table{width:100%;border-collapse:collapse}th{background:#e8f5ee;padding:7px 9px;text-align:left;font-size:12px;border:1px solid #aaa}td{padding:6px 9px;font-size:12px;border:1px solid #ccc}tr:nth-child(even)td{background:#f9f9f9}</style>`;}
+
+// Thermal POS receipt (80mm)
+function buildThermalReceipt(sale){
+  const pName=cfg.name||'ফার্মেসি';
+  return`<div style="max-width:302px;margin:0 auto;font-family:'Hind Siliguri',monospace;font-size:12px;padding:8px;line-height:1.5">
+    <div style="text-align:center;margin-bottom:8px">
+      <div style="font-size:15px;font-weight:900">${pName}</div>
+      ${cfg.address?`<div style="font-size:10px">${cfg.address}</div>`:''}
+      ${cfg.phone?`<div style="font-size:10px">☎ ${cfg.phone}</div>`:''}
+      <div style="border-top:1px dashed #000;margin:5px 0"></div>
+      <div style="font-size:11px">ইনভয়েস: <b>${sale.invoiceNo}</b></div>
+      <div style="font-size:11px">তারিখ: ${sale.date} | পেমেন্ট: ${sale.paymentMethod}</div>
+      <div style="font-size:11px">গ্রাহক: <b>${sale.customerName||'সাধারণ গ্রাহক'}</b></div>
+      ${sale.doctorName?`<div style="font-size:10px">ডাক্তার: ${sale.doctorName}</div>`:''}
+    </div>
+    <div style="border-top:1px dashed #000;margin:5px 0"></div>
+    <table style="width:100%;border-collapse:collapse;font-size:11px">
+      <tr style="font-weight:700"><td>ওষুধ</td><td style="text-align:center">পরি.</td><td style="text-align:right">দাম</td><td style="text-align:right">মোট</td></tr>
+      <tr><td colspan="4"><div style="border-top:1px solid #000"></div></td></tr>
+      ${(sale.items||[]).map(i=>`<tr><td>${i.name}${i.disc?` (ডি:${i.disc}%)`:''}</td><td style="text-align:center">${i.qty}</td><td style="text-align:right">৳${i.price}</td><td style="text-align:right">৳${i.total.toFixed(0)}</td></tr>`).join('')}
+    </table>
+    <div style="border-top:1px dashed #000;margin:5px 0"></div>
+    <div style="display:flex;justify-content:space-between;font-size:11px"><span>সাব মোট:</span><span>৳${(sale.subtotal||0).toFixed(0)}</span></div>
+    ${sale.discount?`<div style="display:flex;justify-content:space-between;font-size:11px"><span>ডিসকাউন্ট:</span><span>-৳${sale.discount.toFixed(0)}</span></div>`:''}
+    <div style="display:flex;justify-content:space-between;font-size:14px;font-weight:900;border-top:1px solid #000;padding-top:4px"><span>মোট:</span><span>৳${(sale.total||0).toFixed(0)}</span></div>
+    ${sale.isDue?`<div style="display:flex;justify-content:space-between;font-size:11px;color:red"><span>বাকি:</span><span>৳${(sale.due||0).toFixed(0)}</span></div>`:''}
+    ${sale.note?`<div style="font-size:10px;border-top:1px dashed #000;margin-top:5px;padding-top:4px">নোট: ${sale.note}</div>`:''}
+    <div style="text-align:center;margin-top:10px;border-top:1px dashed #000;padding-top:8px;font-size:11px">ধন্যবাদ আপনার ক্রয়ের জন্য!<br>${pName}</div>
+  </div>`;
+}
+
+function buildA4Invoice(sale){
+  return`<div style="max-width:680px;margin:0 auto;font-family:'Hind Siliguri',sans-serif;padding:24px">
+    ${getHeader('বিক্রয় রসিদ')}
+    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:12px">
+      <div><span>ইনভয়েস: </span><strong>${sale.invoiceNo}</strong></div><div><span>তারিখ: </span><strong>${sale.date}</strong></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:12px">
+      <p>গ্রাহক: <strong>${sale.customerName||'-'}</strong>${sale.customerPhone?' | ফোন: '+sale.customerPhone:''}</p>
+      ${sale.doctorName?`<p>ডাক্তার: <strong>${sale.doctorName}</strong></p>`:''}
+    </div>
+    ${getTableStyle()}
+    <table><thead><tr><th>ওষুধ</th><th>পরিমাণ</th><th>দাম</th><th>ডিস%</th><th>মোট</th></tr></thead><tbody>
+      ${(sale.items||[]).map(i=>`<tr><td>${i.name}${i.expiry?'<br><small>মেয়াদ: '+expiryDisplay(i.expiry)+'</small>':''}</td><td>${i.qty}</td><td>৳${i.price}</td><td>${i.disc||0}%</td><td>৳${i.total.toFixed(2)}</td></tr>`).join('')}
+    </tbody></table>
+    <div style="margin-top:12px;text-align:right;border-top:1px solid #aaa;padding-top:8px">
+      <p style="font-size:12px">সাব মোট: ৳${(sale.subtotal||0).toFixed(2)}</p>
+      <p style="font-size:12px">ডিসকাউন্ট: -৳${(sale.discount||0).toFixed(2)}</p>
+      <p style="font-size:18px;font-weight:800;color:#1a6b3c">মোট: ৳${(sale.total||0).toFixed(2)}</p>
+      <p style="font-size:12px">প্রদত্ত: ৳${(sale.received||sale.total||0).toFixed(2)}</p>
+      ${sale.isDue?`<p style="font-size:12px;color:#e74c3c;font-weight:700">বাকি: ৳${(sale.due||0).toFixed(2)}</p>`:''}
+    </div>
+    ${sale.note?`<p style="font-size:11px;color:#555;margin-top:8px">নোট: ${sale.note}</p>`:''}
+    <div style="text-align:center;margin-top:18px;border-top:1px dashed #999;padding-top:10px;font-size:12px;color:#555">ধন্যবাদ!</div>
+  </div>`;
+}
+
+function buildAndPrint(sale,type='thermal'){
+  if(!sale)return;const el=document.getElementById('invoice-print');
+  if(type==='thermal'){el.innerHTML=buildThermalReceipt(sale);}
+  else{el.innerHTML=buildA4Invoice(sale);}
+  window.print();
+}
+function printLastInvoice(type='thermal'){if(!lastInvoice){toast('কোনো বিক্রি নেই','warn');return;}buildAndPrint(lastInvoice,type);}
+
+function downloadInvoicePDF(){
+  if(!lastInvoice){toast('কোনো বিক্রি নেই','warn');return;}
+  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'mm',format:[80,200]});
+  const pName=cfg.name||'ফার্মেসি';const sale=lastInvoice;
+  doc.setFont('helvetica');doc.setFontSize(12);doc.text(pName,40,8,{align:'center'});
+  if(cfg.address)doc.setFontSize(8),doc.text(cfg.address,40,13,{align:'center'});
+  doc.setFontSize(10);doc.text('ইনভয়েস: '+sale.invoiceNo,5,20);doc.text('তারিখ: '+sale.date,5,26);
+  doc.text('গ্রাহক: '+(sale.customerName||'-'),5,32);
+  let y=40;(sale.items||[]).forEach(i=>{doc.text(i.name.slice(0,20)+' x'+i.qty+' = Tk'+i.total.toFixed(0),5,y);y+=6;});
+  doc.text('মোট: Tk'+sale.total.toFixed(0),40,y+4,{align:'right'});
+  if(sale.isDue)doc.text('বাকি: Tk'+(sale.due||0).toFixed(0),40,y+10,{align:'right'});
+  doc.save('invoice-'+sale.invoiceNo+'.pdf');toast('PDF ডাউনলোড হচ্ছে...');
+}
+
+// Generic PDF download
+function downloadTablePDF(title,headers,rows,filename){
+  const {jsPDF}=window.jspdf;const doc=new jsPDF('l','mm','a4');
+  doc.setFontSize(16);doc.text(title,148,15,{align:'center'});doc.setFontSize(9);
+  const colW=headers.map(()=>Math.floor(270/headers.length));let y=25;
+  // header row
+  doc.setFillColor(26,107,60);doc.rect(5,y-5,270,8,'F');doc.setTextColor(255,255,255);
+  headers.forEach((h,i)=>doc.text(h,6+colW.slice(0,i).reduce((a,b)=>a+b,0),y,{maxWidth:colW[i]-1}));
+  doc.setTextColor(0,0,0);y+=8;
+  rows.forEach((row,ri)=>{
+    if(ri%2===0){doc.setFillColor(240,244,241);doc.rect(5,y-5,270,8,'F');}
+    row.forEach((cell,i)=>doc.text(String(cell||'-').slice(0,20),6+colW.slice(0,i).reduce((a,b)=>a+b,0),y,{maxWidth:colW[i]-1}));
+    y+=8;if(y>190){doc.addPage();y=20;}
+  });
+  doc.save(filename+'.pdf');toast('PDF ডাউনলোড হচ্ছে...');
+}
+
+function downloadSalePDF(){const r=getRange(saleRptType,'rs-start','rs-end');if(!r)return;const f=sales.filter(s=>s.date>=r.start&&s.date<=r.end);downloadTablePDF('বিক্রয় রিপোর্ট',['তারিখ','ইনভয়েস','গ্রাহক','মোট','ডিস','লাভ','পেমেন্ট'],f.map(s=>[s.date,s.invoiceNo,s.customerName||'-','৳'+s.total,'৳'+(s.discount||0),'৳'+(s.profit||0),s.paymentMethod]),'sale-report');}
+function downloadPurchasePDF(){downloadTablePDF('ক্রয় রিপোর্ট',['তারিখ','চালান','সরবরাহকারী','মোট'],purs.map(p=>[p.date,p.invoiceNo||'-',p.supplierName,'৳'+p.total]),'purchase-report');}
+function downloadReturnPDF(){downloadTablePDF('রিটার্ন রিপোর্ট',['তারিখ','রিটার্ন ID','ইনভয়েস','গ্রাহক','কারণ','পরিমাণ'],returns.map(r=>[r.date,r.returnId,r.invoiceNo||'-',r.customerName||'-',r.reason||'-','৳'+(r.totalAmount||0)]),'return-report');}
+function downloadInventoryPDF(){downloadTablePDF('ইনভেন্টরি',['নাম','ক্যাটাগরি','স্টক','ক্রয়','বিক্রয়','মেয়াদ'],meds.map(m=>[m.name,m.category||'-',m.stock||0,'৳'+(m.cost||0),'৳'+(m.price||0),expiryDisplay(m.expiry)]),'inventory');}
+function downloadStockPDF(){downloadTablePDF('স্টক রিপোর্ট',['নাম','ক্যাটাগরি','স্টক','ক্রয়','বিক্রয়','স্টক মূল্য','মেয়াদ'],meds.map(m=>[m.name,m.category||'-',m.stock||0,'৳'+(m.cost||0),'৳'+(m.price||0),'৳'+(((m.stock||0)*(m.cost||0)).toFixed(0)),expiryDisplay(m.expiry)]),'stock-report');}
+function downloadMedPDF(){downloadTablePDF('ওষুধ তালিকা',['নাম','জেনেরিক','ক্যাটাগরি','কোম্পানি','স্টক','বিক্রয়','মেয়াদ'],meds.map(m=>[m.name,m.generic||'-',m.category||'-',m.company||'-',m.stock||0,'৳'+(m.price||0),expiryDisplay(m.expiry)]),'medicines');}
+function downloadExpensePDF(){downloadTablePDF('খরচ রিপোর্ট',['তারিখ','ধরন','বিবরণ','পরিমাণ'],exps.map(e=>[e.date,e.type,e.note||'-','৳'+e.amount]),'expenses');}
+function downloadDiscountPDF(){const r=getRange(discRptType,'rdisc-start','rdisc-end');if(!r)return;const f=sales.filter(s=>s.date>=r.start&&s.date<=r.end&&(s.discount||0)>0);downloadTablePDF('ডিসকাউন্ট রিপোর্ট',['তারিখ','ইনভয়েস','গ্রাহক','সাব মোট','ডিসকাউন্ট','মোট'],f.map(s=>[s.date,s.invoiceNo,s.customerName||'-','৳'+(s.subtotal||0),'-৳'+(s.discount||0),'৳'+s.total]),'discount-report');}
+function downloadBarcodesPDF(){toast('সব বারকোড প্রিন্ট করুন — PDF ফিচার শীঘ্রই আসছে','warn');printAllBarcodes();}
+
+// PRINT GENERIC
+function printGenericReport(title,tableHtml){
+  const el=document.getElementById('invoice-print');
+  el.innerHTML=`<div style="font-family:'Hind Siliguri',sans-serif;padding:16px">${getTableStyle()}${getHeader(title)}${tableHtml}</div>`;
+  window.print();
+}
+
+function printReport(type){
+  if(type==='rsale'){const r=getRange(saleRptType,'rs-start','rs-end');if(!r)return;const f=sales.filter(s=>s.date>=r.start&&s.date<=r.end);printGenericReport('বিক্রয় রিপোর্ট ('+r.start+' ~ '+r.end+')',`<p style="margin-bottom:8px">মোট বিক্রি: <strong>৳${f.reduce((s,x)=>s+(x.total||0),0).toFixed(0)}</strong> | লাভ: <strong>৳${f.reduce((s,x)=>s+(x.profit||0),0).toFixed(0)}</strong></p><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>মোট</th><th>ডিস</th><th>লাভ</th><th>পেমেন্ট</th></tr></thead><tbody>${f.map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td>${s.customerName||'-'}</td><td>৳${s.total}</td><td>৳${s.discount||0}</td><td>৳${s.profit||0}</td><td>${s.paymentMethod}</td></tr>`).join('')}</tbody></table>`);}
+  else if(type==='rpurchase'){const r=getRange(purRptType,'rp-start','rp-end');if(!r)return;const f=purs.filter(p=>p.date>=r.start&&p.date<=r.end);printGenericReport('ক্রয় রিপোর্ট',`<p>মোট: <strong>৳${f.reduce((s,p)=>s+(p.total||0),0).toFixed(0)}</strong></p><table><thead><tr><th>তারিখ</th><th>চালান</th><th>সরবরাহকারী</th><th>মোট</th></tr></thead><tbody>${f.map(p=>`<tr><td>${p.date}</td><td>${p.invoiceNo||'-'}</td><td>${p.supplierName}</td><td>৳${p.total}</td></tr>`).join('')}</tbody></table>`);}
+  else if(type==='rreturn'){const r=getRange(retRptType,'rret-start','rret-end');if(!r)return;const f=returns.filter(x=>x.date>=r.start&&x.date<=r.end);printGenericReport('রিটার্ন রিপোর্ট',`<table><thead><tr><th>তারিখ</th><th>রিটার্ন ID</th><th>গ্রাহক</th><th>কারণ</th><th>পরিমাণ</th></tr></thead><tbody>${f.map(x=>`<tr><td>${x.date}</td><td>${x.returnId}</td><td>${x.customerName||'-'}</td><td>${x.reason||'-'}</td><td>৳${x.totalAmount||0}</td></tr>`).join('')}</tbody></table>`);}
+  else if(type==='rprofit'){const r=getRange(proRptType,'rpro-start','rpro-end');if(!r)return;const fS=sales.filter(s=>s.date>=r.start&&s.date<=r.end);const fE=exps.filter(e=>e.date>=r.start&&e.date<=r.end);const gross=fS.reduce((s,x)=>s+(x.profit||0),0);const tExp=fE.reduce((s,e)=>s+(e.amount||0),0);printGenericReport('লাভ/ক্ষতি রিপোর্ট',`<p>গ্রস লাভ: <strong>৳${gross.toFixed(0)}</strong> | খরচ: <strong>৳${tExp.toFixed(0)}</strong> | নিট: <strong>৳${(gross-tExp).toFixed(0)}</strong></p>`);}
+  else if(type==='rstock'){printInventory();}
+}
+
+function printDiscountReport(){const r=getRange(discRptType,'rdisc-start','rdisc-end');if(!r)return;const f=sales.filter(s=>s.date>=r.start&&s.date<=r.end&&(s.discount||0)>0);const tDisc=f.reduce((s,x)=>s+(x.discount||0),0);printGenericReport('ডিসকাউন্ট রিপোর্ট',`<p>মোট ডিসকাউন্ট: <strong>৳${tDisc.toFixed(0)}</strong> | সংখ্যা: <strong>${f.length}</strong></p><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>সাব মোট</th><th>ডিসকাউন্ট</th><th>মোট</th></tr></thead><tbody>${f.map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td>${s.customerName||'-'}</td><td>৳${s.subtotal||0}</td><td style="color:red">-৳${s.discount||0}</td><td>৳${s.total}</td></tr>`).join('')}</tbody></table>`);}
+
+function printInventory(){printGenericReport('ইনভেন্টরি রিপোর্ট',`<p>মোট: <strong>${meds.length}</strong> আইটেম | স্টক মূল্য: <strong>৳${meds.reduce((s,m)=>s+(m.stock||0)*(m.cost||0),0).toFixed(0)}</strong></p><table><thead><tr><th>#</th><th>ওষুধ</th><th>ক্যাটাগরি</th><th>স্টক</th><th>ক্রয়</th><th>বিক্রয়</th><th>স্টক মূল্য</th><th>মেয়াদ</th><th>অবস্থা</th></tr></thead><tbody>${meds.map((m,i)=>{const st=getMedStatus(m);const lbl=st==='exp'?'মেয়াদোত্তীর্ণ':st==='zero'?'শূন্য':st==='low'?'কম':'ঠিক';return`<tr><td>${i+1}</td><td>${m.name}</td><td>${m.category||'-'}</td><td>${m.stock||0}</td><td>৳${m.cost||0}</td><td>৳${m.price||0}</td><td>৳${((m.stock||0)*(m.cost||0)).toFixed(0)}</td><td>${expiryDisplay(m.expiry)}</td><td>${lbl}</td></tr>`;}).join('')}</tbody></table>`);}
+function printLowStock(){const low=meds.filter(m=>(m.stock||0)<=(m.minStock||10));printGenericReport('কম স্টক রিপোর্ট',`<p>মোট: <strong>${low.length}</strong> আইটেম কম স্টকে</p><table><thead><tr><th>#</th><th>ওষুধ</th><th>স্টক</th><th>সীমা</th><th>ঘাটতি</th><th>কোম্পানি</th></tr></thead><tbody>${low.map((m,i)=>`<tr><td>${i+1}</td><td><strong>${m.name}</strong></td><td style="color:red">${m.stock||0}</td><td>${m.minStock||10}</td><td>${(m.minStock||10)-(m.stock||0)}</td><td>${m.company||'-'}</td></tr>`).join('')}</tbody></table>`);}
+function printExpiry(){const now=new Date();const exp=meds.filter(m=>m.expiry&&new Date(m.expiry+'-01')<=now);const soon=meds.filter(m=>{if(!m.expiry)return false;const d=(new Date(m.expiry+'-01')-now)/86400000;return d>0&&d<=90;});printGenericReport('মেয়াদোত্তীর্ণ রিপোর্ট',`<table><thead><tr><th>#</th><th>ওষুধ</th><th>মেয়াদ শেষ</th><th>স্টক</th><th>অবস্থা</th></tr></thead><tbody>${[...exp.map(m=>({...m,st:'মেয়াদোত্তীর্ণ'})),...soon.map(m=>({...m,st:'শীঘ্রই শেষ'}))].map((m,i)=>`<tr><td>${i+1}</td><td>${m.name}</td><td>${expiryDisplay(m.expiry)}</td><td>${m.stock||0}</td><td>${m.st}</td></tr>`).join('')}</tbody></table>`);}
+function printDue(){const dueSales=sales.filter(s=>s.isDue&&(s.due||0)>0);printGenericReport('বাকি হিসাব',`<p>মোট বাকি: <strong>৳${dueSales.reduce((s,x)=>s+(x.due||0),0).toFixed(0)}</strong></p><table><thead><tr><th>তারিখ</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>ফোন</th><th>মোট বিল</th><th>বাকি</th></tr></thead><tbody>${dueSales.map(s=>`<tr><td>${s.date}</td><td>${s.invoiceNo}</td><td>${s.customerName||'-'}</td><td>${s.customerPhone||'-'}</td><td>৳${s.total}</td><td style="color:red;font-weight:bold">৳${s.due}</td></tr>`).join('')}</tbody></table>`);}
+function printExpenses(){printGenericReport('খরচের রিপোর্ট',`<p>মোট খরচ: <strong>৳${exps.reduce((s,e)=>s+(e.amount||0),0).toFixed(0)}</strong></p><table><thead><tr><th>তারিখ</th><th>ধরন</th><th>বিবরণ</th><th>পরিমাণ</th></tr></thead><tbody>${exps.map(e=>`<tr><td>${e.date}</td><td>${e.type}</td><td>${e.note||'-'}</td><td>৳${e.amount}</td></tr>`).join('')}</tbody></table>`);}
+function printCustomers(){const custMap={};sales.forEach(s=>{const n=s.customerName||'সাধারণ গ্রাহক';if(!custMap[n])custMap[n]={name:n,phone:s.customerPhone||'-',totalBuy:0,totalDue:0,count:0};custMap[n].totalBuy+=(s.total||0);custMap[n].totalDue+=(s.due||0);custMap[n].count++;});const custs=Object.values(custMap).sort((a,b)=>b.totalBuy-a.totalBuy);printGenericReport('গ্রাহক তালিকা',`<table><thead><tr><th>#</th><th>নাম</th><th>ফোন</th><th>মোট ক্রয়</th><th>মোট বাকি</th><th>সংখ্যা</th></tr></thead><tbody>${custs.map((c,i)=>`<tr><td>${i+1}</td><td>${c.name}</td><td>${c.phone}</td><td>৳${c.totalBuy.toFixed(0)}</td><td>${c.totalDue>0?'৳'+c.totalDue.toFixed(0):'-'}</td><td>${c.count}</td></tr>`).join('')}</tbody></table>`);}
+function printSuppliers(){printGenericReport('সরবরাহকারী তালিকা',`<table><thead><tr><th>#</th><th>নাম</th><th>কোম্পানি</th><th>ফোন</th><th>ঠিকানা</th><th>মোট ক্রয়</th></tr></thead><tbody>${sups.map((s,i)=>`<tr><td>${i+1}</td><td>${s.name}</td><td>${s.company||'-'}</td><td>${s.phone||'-'}</td><td>${s.address||'-'}</td><td>৳${s.totalPurchase||0}</td></tr>`).join('')}</tbody></table>`);}
+function printMedList(){printGenericReport('ওষুধ তালিকা',`<table><thead><tr><th>#</th><th>নাম</th><th>জেনেরিক</th><th>ক্যাটাগরি</th><th>কোম্পানি</th><th>স্টক</th><th>বিক্রয়</th><th>মেয়াদ</th></tr></thead><tbody>${meds.map((m,i)=>`<tr><td>${i+1}</td><td>${m.name}</td><td>${m.generic||'-'}</td><td>${m.category||'-'}</td><td>${m.company||'-'}</td><td>${m.stock||0}</td><td>৳${m.price||0}</td><td>${expiryDisplay(m.expiry)}</td></tr>`).join('')}</tbody></table>`);}
+function printReturnReport(){printGenericReport('রিটার্ন ইতিহাস',`<table><thead><tr><th>তারিখ</th><th>রিটার্ন ID</th><th>ইনভয়েস</th><th>গ্রাহক</th><th>কারণ</th><th>পরিমাণ</th></tr></thead><tbody>${returns.map(r=>`<tr><td>${r.date}</td><td>${r.returnId}</td><td>${r.invoiceNo||'-'}</td><td>${r.customerName||'-'}</td><td>${r.reason||'-'}</td><td>৳${r.totalAmount||0}</td></tr>`).join('')}</tbody></table>`);}
+function printReturnSlip(ret){
+  const el=document.getElementById('invoice-print');
+  el.innerHTML=`<div style="max-width:302px;margin:0 auto;font-family:'Hind Siliguri',monospace;font-size:12px;padding:8px">
+    <div style="text-align:center;font-size:14px;font-weight:900;margin-bottom:6px">${cfg.name||'ফার্মেসি'}</div>
+    <div style="text-align:center;font-size:11px;border-bottom:1px dashed #000;padding-bottom:6px;margin-bottom:6px">রিটার্ন রসিদ</div>
+    <div style="font-size:11px">রিটার্ন ID: <b>${ret.returnId}</b></div><div style="font-size:11px">তারিখ: ${ret.date}</div>
+    <div style="font-size:11px">গ্রাহক: <b>${ret.customerName||'-'}</b></div><div style="font-size:11px">ইনভয়েস: ${ret.invoiceNo||'-'}</div>
+    <div style="font-size:11px">কারণ: ${ret.reason}</div>
+    <div style="border-top:1px dashed #000;margin:6px 0"></div>
+    ${(ret.items||[]).map(i=>`<div style="font-size:11px">${i.name} × ${i.returnQty} = ৳${i.returnAmount.toFixed(0)}</div>`).join('')}
+    <div style="border-top:1px solid #000;margin:6px 0;font-size:14px;font-weight:900">মোট রিফান্ড: ৳${(ret.totalAmount||0).toFixed(0)}</div>
+    <div style="font-size:10px">পদ্ধতি: ${ret.refundMethod}</div>
+    <div style="text-align:center;margin-top:10px;border-top:1px dashed #000;padding-top:6px;font-size:10px">রিটার্ন সম্পন্ন</div>
+  </div>`;
+  window.print();
+}
+function printReturnById(id){const r=returns.find(x=>x.id===id);if(r)printReturnSlip(r);}
+function printPurchaseOrder(){
+  if(!purCart.length){toast('কার্ট খালি','warn');return;}
+  const supId=document.getElementById('pur-sup').value;const sup=sups.find(s=>s.id===supId);const date=document.getElementById('pur-date').value;
+  printGenericReport('ক্রয় অর্ডার',`<p>সরবরাহকারী: <strong>${sup?sup.name:'নির্বাচিত নয়'}</strong> | তারিখ: <strong>${date}</strong></p><table><thead><tr><th>#</th><th>ওষুধ</th><th>পরিমাণ</th><th>ক্রয়</th><th>বিক্রয়</th><th>মেয়াদ</th><th>মোট</th></tr></thead><tbody>${purCart.map((c,i)=>`<tr><td>${i+1}</td><td>${c.name}</td><td>${c.qty}</td><td>৳${c.cost}</td><td>৳${c.salePrice}</td><td>${expiryDisplay(c.expiry)}</td><td>৳${c.total.toFixed(2)}</td></tr>`).join('')}</tbody></table><p style="text-align:right;font-weight:bold;margin-top:10px">মোট: ৳${purCart.reduce((s,c)=>s+c.total,0).toFixed(2)}</p>`);
+}
+function printPurchaseHistory(){printGenericReport('ক্রয় ইতিহাস',`<table><thead><tr><th>তারিখ</th><th>চালান</th><th>সরবরাহকারী</th><th>আইটেম</th><th>মোট</th></tr></thead><tbody>${purs.map(p=>`<tr><td>${p.date}</td><td>${p.invoiceNo||'-'}</td><td>${p.supplierName}</td><td>${p.items?p.items.length:0}</td><td>৳${p.total}</td></tr>`).join('')}</tbody></table>`);}
+function printPurDetail(id){
+  const p=purs.find(x=>x.id===id);if(!p)return;
+  printGenericReport('ক্রয় বিবরণ',`<p>সরবরাহকারী: <strong>${p.supplierName}</strong> | চালান: <strong>${p.invoiceNo||'-'}</strong> | তারিখ: <strong>${p.date}</strong></p><table><thead><tr><th>#</th><th>ওষুধ</th><th>পরিমাণ</th><th>ক্রয়</th><th>বিক্রয়</th><th>মেয়াদ</th><th>মোট</th></tr></thead><tbody>${(p.items||[]).map((item,i)=>`<tr><td>${i+1}</td><td>${item.name}</td><td>${item.qty}</td><td>৳${item.cost}</td><td>৳${item.salePrice||0}</td><td>${expiryDisplay(item.expiry)}</td><td>৳${item.total.toFixed(2)}</td></tr>`).join('')}</tbody></table><p style="text-align:right;font-weight:bold;margin-top:8px">মোট: ৳${p.total}</p>`);
+}
+</script>
+</body>
+</html>
